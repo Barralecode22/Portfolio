@@ -844,10 +844,61 @@ skills.forEach(group => {
   });
 });
 
+function updateTikTokAudioButton(button, isMuted) {
+  const label = isMuted
+    ? (currentLanguage === 'en' ? 'Unmute audio' : 'Activar audio')
+    : (currentLanguage === 'en' ? 'Mute audio' : 'Silenciar audio');
+  button.textContent = label;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-pressed', String(!isMuted));
+  button.dataset.audioMuted = String(isMuted);
+}
+
+document.querySelectorAll('.tiktok-audio-toggle').forEach(button => {
+  const card = button.closest('.content-card');
+  const player = card?.querySelector('iframe');
+  if (!player) return;
+
+  button.addEventListener('click', () => {
+    const isMuted = button.dataset.audioMuted !== 'false';
+    const nextMuted = !isMuted;
+    updateTikTokAudioButton(button, nextMuted);
+
+    if (player.dataset.playerReady !== 'true' || !player.contentWindow) return;
+    player.contentWindow.postMessage({
+      type: nextMuted ? 'mute' : 'unMute',
+      'x-tiktok-player': true
+    }, 'https://www.tiktok.com');
+  });
+});
+
+window.addEventListener('message', event => {
+  if (event.origin !== 'https://www.tiktok.com') return;
+
+  const player = [...document.querySelectorAll('#content-tiktok iframe')]
+    .find(frame => frame.contentWindow === event.source);
+  if (!player || event.data?.['x-tiktok-player'] !== true) return;
+
+  const button = player.closest('.content-card')?.querySelector('.tiktok-audio-toggle');
+  if (!button) return;
+
+  if (event.data.type === 'onPlayerReady') {
+    player.dataset.playerReady = 'true';
+    const isMuted = button.dataset.audioMuted !== 'false';
+    player.contentWindow.postMessage({
+      type: isMuted ? 'mute' : 'unMute',
+      'x-tiktok-player': true
+    }, 'https://www.tiktok.com');
+  } else if (event.data.type === 'onMute' && typeof event.data.value === 'boolean') {
+    updateTikTokAudioButton(button, event.data.value);
+  }
+});
+
   const languagePairs = [
     ['Inicio', 'Home'],
     ['Proyectos', 'Projects'],
     ['Servicios', 'Services'],
+    ['Contenido', 'Content'],
     ['Precios', 'Pricing'],
     ['Sobre mí', 'About me'],
     ['Habilidades', 'Skills'],
@@ -887,6 +938,28 @@ skills.forEach(group => {
     ['Clientes satisfechos', 'Happy clients'],
     ['Años creando', 'Years creating'],
     ['Compromiso en cada entrega', 'Commitment in every delivery'],
+    ['Videos', 'Videos'],
+    ['de las redes sociales.', 'from social media.'],
+    ['Video próximo', 'Video coming soon'],
+    ['Ver perfil ↗', 'View profile ↗'],
+    ['Seguir', 'Follow'],
+    ['Suscribirse', 'Subscribe'],
+    ['Ver en Instagram ↗', 'View on Instagram ↗'],
+    ['Reel 1', 'Reel 1'],
+    ['Reel 2', 'Reel 2'],
+    ['Reel 3', 'Reel 3'],
+    ['Reel 4', 'Reel 4'],
+    ['Reel 5', 'Reel 5'],
+    ['Abrir Reel de Instagram 1', 'Open Instagram Reel 1'],
+    ['Abrir Reel de Instagram 2', 'Open Instagram Reel 2'],
+    ['Abrir Reel de Instagram 3', 'Open Instagram Reel 3'],
+    ['Abrir Reel de Instagram 4', 'Open Instagram Reel 4'],
+    ['Abrir Reel de Instagram 5', 'Open Instagram Reel 5'],
+    ['Videos de TikTok', 'TikTok videos'],
+    ['Videos de Instagram', 'Instagram videos'],
+    ['Videos de YouTube', 'YouTube videos'],
+    ['Activar audio', 'Unmute audio'],
+    ['Silenciar audio', 'Mute audio'],
     ['Precios', 'Pricing'],
     ['Elegí el plan ', 'Choose the plan '],
     ['ideal para tu proyecto.', 'that fits your project.'],
