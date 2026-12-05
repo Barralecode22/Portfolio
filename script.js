@@ -245,13 +245,15 @@ var contactForm=$("f"),contactStatus=$("ok"),contactSubmit=contactForm.querySele
 contactForm.onsubmit=async function(ev){ev.preventDefault();var c=$("e").value.trim();
 contactStatus.classList.remove("error");
 if(!c){contactStatus.textContent="Ingresá tu email o usuario para poder responderte.";return}
+var captchaResponse=contactForm.querySelector('[name="h-captcha-response"]');
+if(!captchaResponse||!captchaResponse.value.trim()){contactStatus.classList.add("error");contactStatus.textContent="Completá la verificación anti-spam antes de enviar.";return}
 var submitLabel=contactSubmit.textContent;contactSubmit.disabled=true;contactSubmit.textContent="Enviando…";contactStatus.textContent="";
 try{
 var formData=new FormData(contactForm);
 if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c))formData.set("replyto",c);
 var response=await fetch(contactForm.action,{method:"POST",body:formData,headers:{Accept:"application/json"}});
 var result=await response.json().catch(function(){return null});
-if(!response.ok||!result||result.success!==true){console.error("Web3Forms no pudo enviar el email.",{status:response.status,result:result});contactStatus.classList.add("error");contactStatus.textContent="No se pudo enviar el email. Intentá nuevamente en unos minutos.";return}
+if(!response.ok||!result||result.success!==true){console.error("Web3Forms no pudo enviar el email.",{status:response.status,result:result});contactStatus.classList.add("error");contactStatus.textContent=result&&result.message?"Web3Forms: "+result.message:"Web3Forms respondió con un error (HTTP "+response.status+"). Revisá que la clave esté activa y el email destinatario verificado.";return}
 var methodName=String(formData.get("contact_method")||"Email").trim().toLowerCase(),methodMap={email:"email",whatsapp:"whatsapp",instagram:"instagram"};
 portfolioFirestorePromise.then(async function(firebase){await firebase.firestore.addDoc(firebase.firestore.collection(firebase.db,"portfolioLeads"),{
  name:String(formData.get("name")||"").trim(),
