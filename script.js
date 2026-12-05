@@ -1,1099 +1,241 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js";
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  doc,
-  setDoc,
-  query,
-  orderBy,
-  limit,
-  onSnapshot,
-  serverTimestamp,
-  deleteDoc,
-  getDocs
-} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+var R=document.documentElement,$=function(i){return document.getElementById(i)};
+function setT(t){R.setAttribute("data-theme",t);$("tl").setAttribute("aria-pressed",t==="light");$("td").setAttribute("aria-pressed",t==="dark");document.querySelectorAll(".logo-img").forEach(function(img){img.src=t==="dark"?"assets/logo-positivo.svg":"assets/logo-negativo.svg"});try{localStorage.setItem("bd-theme",t)}catch(e){}}
+var t0=null;try{t0=localStorage.getItem("bd-theme")}catch(e){}
+setT(t0||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
+$("tl").onclick=function(){setT("light")};$("td").onclick=function(){setT("dark")};
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAuGvpVGinoycXN0N52yisDX1WvWYxUygE",
-  authDomain: "portfolio-7d3b4.firebaseapp.com",
-  projectId: "portfolio-7d3b4",
-  storageBucket: "portfolio-7d3b4.firebasestorage.app",
-  messagingSenderId: "478745682924",
-  appId: "1:478745682924:web:02c247756be99f5439d6c9",
-  measurementId: "G-0521JMV1YP"
-};
 
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
-const db = getFirestore(app);
-const PROJECTS_COLLECTION = 'portfolioProjects';
-const LEADS_COLLECTION = 'portfolioLeads';
-const PROJECT_ORDER_KEY = 'portfolioProjectOrder';
-const EXCHANGE_RATE_ARS = 1200;
-let currentCurrency = localStorage.getItem('currency') || 'USD';
-let currentLanguage = localStorage.getItem('portfolioLanguage') || 'es';
-let portfolioLanguageMap = null;
+var portfolioProjects=[["Órbita","Editorial digital · 2026","#b9bf9c","órbita®","Fuera de órbita.","Una nueva perspectiva sobre el arte de habitar el mundo.","Órbita — Cultura en otra dirección.","Dirección visual, sistema editorial y diseño web para una revista cultural imaginaria.","","","","diseno-web"],
+["Umbral","Identidad visual · 2026","#c9b8a6","umbral","Cruza el umbral.","Una marca para estudios que abren puertas entre disciplinas.","Umbral — Identidad para espacios en transición.","Sistema de marca, logotipo y aplicaciones para un estudio creativo imaginario.","","","","diseno-grafico"],
+["Pulso","Experiencia web · 2026","#a9b9c4","pulso","Siente el pulso.","Una landing que respira al ritmo de quien la recorre.","Pulso — Una web con ritmo propio.","Diseño de interacción y landing responsive para una app de bienestar imaginaria.","","","","ux-ui"]];
+var cur=0,stackRaf=0,stackBound=false,activeProjectCategory="all";
+function escP(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function projectCopy(value){
+var text=String(value||"").trim();
+if(/^proyecto (?:sin t[ií]tulo|publicado|seleccionado para el portfolio|subido desde el panel de administraci[oó]n)\.?$/i.test(text))return"";
+return text}
+function drawP(){
+var box=$("pstack");if(!box)return;
+var visibleProjects=portfolioProjects.map(function(p,index){return{project:p,index:index}}).filter(function(item){return activeProjectCategory==="all"||item.project[11]===activeProjectCategory});
+var emptyMessage=visibleProjects.length?"":'<p class="project-empty">Todavía no hay proyectos en esta categoría.</p>';
+box.innerHTML=emptyMessage+visibleProjects.map(function(item,i){
+var p=item.project,isLast=item.index===portfolioProjects.length-1,categoryLabel=isLast?"Próximamente":p[1],artCaption=isLast?"Diseño gráfico · UX / UI · Diseño web":p[5],description=isLast?"Tu proyecto puede ser el siguiente":p[7];
+var n=(i+1<10?"0":"")+(i+1),hasM=!!(p[8]||p[9]),link=p[10],media;
+if(p[9])media='<video src="'+escP(p[9])+'" autoplay muted loop playsinline></video>';
+else if(p[8])media='<img src="'+escP(p[8])+'" alt="'+escP(p[0])+'" loading="lazy">';
+else{var w=escP(p[3]),row=w?'<div class="pc-mq-t">'+w+' &nbsp;·&nbsp; '+w+' &nbsp;·&nbsp; '+w+' &nbsp;·&nbsp; '+w+' &nbsp;·&nbsp;</div>':"";media='<div class="pc-art">'+(w?'<div class="pc-mq" aria-hidden="true">'+row+row+'</div>':"")+(p[4]?'<div class="pc-art-t">'+escP(p[4])+'</div>':"")+(artCaption?'<div class="pc-art-c">'+escP(artCaption)+'</div>':"")+'</div>'}
+var tag=link?'a href="'+escP(link)+'" target="_blank" rel="noopener noreferrer"':'a href="#contacto"';
+var bottomText=(p[6]?'<h3>'+escP(p[6])+'</h3>':"")+(description?'<p>'+escP(description)+'</p>':"");
+return '<article class="pc'+(hasM?' has-media':'')+'" style="--c:'+escP(p[2])+';--i:'+i+'"><'+tag+' class="pc-in"><div class="pc-media">'+media+'</div><div class="pc-top"><span class="pc-n">'+n+'</span><span class="pc-k">'+escP(categoryLabel)+'</span></div><div class="pc-bot">'+(bottomText?'<div>'+bottomText+'</div>':"")+'<span class="pc-go">'+(link?"Ver proyecto":"Consultar")+' <i>↗</i></span></div></a></article>'}).join("");
+initStack()}
+function initStack(){
+var cards=[].slice.call(document.querySelectorAll("#pstack .pc"));
+if("IntersectionObserver"in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.12});cards.forEach(function(c){io.observe(c)})}else cards.forEach(function(c){c.classList.add("in")});
+updateStack();
+if(!stackBound){stackBound=true;addEventListener("scroll",reqStack,{passive:true});addEventListener("resize",reqStack);
+if(matchMedia("(hover:hover) and (pointer:fine)").matches){var bub=document.createElement("div"),pbox=$("pstack");bub.className="pcursor";bub.setAttribute("aria-hidden","true");bub.textContent="Ver ↗";document.body.appendChild(bub);
+pbox.addEventListener("mousemove",function(e){var on=!!e.target.closest(".pc-in");bub.style.transform="translate("+e.clientX+"px,"+e.clientY+"px) scale("+(on?1:.3)+")";bub.style.opacity=on?1:0});
+pbox.addEventListener("mouseleave",function(){bub.style.opacity=0})}}}
+function reqStack(){if(!stackRaf)stackRaf=requestAnimationFrame(function(){stackRaf=0;updateStack()})}
+function updateStack(){
+var cards=document.querySelectorAll("#pstack .pc"),reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+cards.forEach(function(c,i){var inner=c.firstElementChild,next=cards[i+1];
+if(!next||reduce){inner.style.transform="";inner.style.filter="";return}
+var top=parseFloat(getComputedStyle(c).top)||88,p=Math.max(0,Math.min(1,1-(next.getBoundingClientRect().top-top)/c.offsetHeight));
+inner.style.transform="scale("+(1-p*.07)+")";inner.style.filter="brightness("+(1-p*.4)+")"})}
+var projectCategories=$("project-categories");
+if(projectCategories)projectCategories.addEventListener("click",function(e){
+var button=e.target.closest(".project-category");if(!button||!projectCategories.contains(button))return;
+activeProjectCategory=button.dataset.category;
+projectCategories.querySelectorAll(".project-category").forEach(function(item){item.setAttribute("aria-pressed",String(item===button))});
+cur=0;drawP()});
+drawP();
 
-console.log('¡Firebase conectado!');
-
-/* let projects = [
-  {
-    title: 'Wavelength',
-    subtitle: 'Plataforma de descubrimiento musical',
-    category: 'diseno-web',
-    description: 'Una experiencia musical curada según el estado de ánimo y el contexto, con una interfaz inmersiva de ondas de audio.',
-    tech: ['React', 'Node.js', 'Spotify API', 'WebAudio API'],
-    color: '#b8f552',
-    bgFrom: '#0a1400', bgTo: '#0f1f00',
-    year: '2024', role: 'Desarrollo full-stack',
-    image: 'https://images.unsplash.com/photo-1720962158813-29b66b8e23e1?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Reproduciendo'], ['13px','#f0ebe3','Outfit','The Midnight — Crystalline'], ['10px','#f0ebe3','JetBrains Mono','▶ ████████░░ 3:42']],
-    screenBars: [60,80,40,90,55,70,85,45,95,65],
-  },
-  {
-    title: 'Arkive',
-    subtitle: 'Gestor de recursos de diseño',
-    category: 'ux-ui',
-    description: 'Gestor local de recursos de diseño para equipos. Organiza, etiqueta y encuentra miles de archivos rápidamente.',
-    tech: ['Electron', 'SQLite', 'TypeScript', 'Tailwind CSS'],
-    color: '#fb923c',
-    bgFrom: '#1a0800', bgTo: '#200d00',
-    year: '2024', role: 'Diseño de producto + Ingeniería',
-    image: 'https://images.unsplash.com/photo-1520583457224-aee11bad5112?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Recursos'], ['13px','#f0ebe3','Outfit','1.204 archivos sincronizados'], ['10px','#f0ebe3','JetBrains Mono','Actualizado ahora']],
-    screenBars: [90,55,75,40,85,60,70,95,50,80],
-  },
-  {
-    title: 'Kinetic Brand',
-    subtitle: 'Showreel de motion 3D',
-    category: 'motion-graphics',
-    description: 'Pieza de animación 3D y diseño en movimiento orientada a la identidad dinámica de marcas en plataformas digitales.',
-    tech: ['After Effects', 'Cinema 4D', 'Octane'],
-    color: '#818cf8',
-    bgFrom: '#06000f', bgTo: '#0a0018',
-    year: '2024', role: 'Diseño de movimiento',
-    image: 'https://images.unsplash.com/photo-1599837565318-67429bde7162?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Cola de render'], ['13px','#f0ebe3','Outfit','1080p 60fps'], ['10px','#f0ebe3','JetBrains Mono','✦ Completo']],
-    screenBars: [70,85,50,95,60,80,45,90,65,75],
-  },
-  {
-    title: 'Studio Identity',
-    subtitle: 'Branding y diseño gráfico',
-    category: 'diseno-grafico',
-    description: 'Sistema completo de identidad gráfica, tipografía custom y manual de marca para estudio creativo.',
-    tech: ['Illustrator', 'Photoshop', 'InDesign'],
-    color: '#f472b6',
-    bgFrom: '#150008', bgTo: '#1c000f',
-    year: '2023', role: 'Diseño gráfico',
-    image: 'https://images.unsplash.com/photo-1650661926447-9efb2610f64c?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Sistema de marca'], ['13px','#f0ebe3','Outfit','Recursos vectoriales'], ['10px','#f0ebe3','JetBrains Mono','↗ Exportado']],
-    screenBars: [50,90,65,80,40,95,55,75,85,60],
-  },
-  {
-    title: 'Noma Market',
-    subtitle: 'Experiencia de comercio electrónico',
-    category: 'diseno-web',
-    description: 'Tienda online de productos de autor con una experiencia de compra editorial, simple y enfocada en el detalle.',
-    tech: ['Next.js', 'Stripe', 'Sanity', 'GSAP'],
-    color: '#38bdf8',
-    bgFrom: '#00131f', bgTo: '#002236',
-    year: '2024', role: 'Diseño web + Desarrollo',
-    image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Resumen del pedido'], ['13px','#f0ebe3','Outfit','Carrito listo para enviar'], ['10px','#f0ebe3','JetBrains Mono','$ 248,00 total']],
-    screenBars: [80,45,65,90,55,75,95,50,85,70],
-  },
-  {
-    title: 'Lumen Health',
-    subtitle: 'App y panel de bienestar',
-    category: 'ux-ui',
-    description: 'Producto digital para registrar hábitos y convertir datos cotidianos en decisiones de bienestar más claras.',
-    tech: ['Figma', 'React Native', 'Firebase', 'D3.js'],
-    color: '#34d399',
-    bgFrom: '#001a12', bgTo: '#003326',
-    year: '2023', role: 'Diseño de producto',
-    image: 'https://images.unsplash.com/photo-1559757175-0eb30cd8c063?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Resumen diario'], ['13px','#f0ebe3','Outfit','Tu ritmo es constante'], ['10px','#f0ebe3','JetBrains Mono','Racha de 7 días']],
-    screenBars: [55,70,85,60,90,75,50,80,65,95],
-  },
-  {
-    title: 'Echoes Festival',
-    subtitle: 'Identidad para evento cultural',
-    category: 'diseno-grafico',
-    description: 'Identidad visual flexible para un festival de música independiente, desde el sistema gráfico hasta sus piezas digitales.',
-    tech: ['Illustrator', 'InDesign', 'Figma', 'Art Direction'],
-    color: '#facc15',
-    bgFrom: '#1c1500', bgTo: '#302400',
-    year: '2023', role: 'Dirección de arte + Branding',
-    image: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Escenario principal'], ['13px','#f0ebe3','Outfit','Echoes — Día 02'], ['10px','#f0ebe3','JetBrains Mono','Puertas abiertas 19:00']],
-    screenBars: [95,60,80,45,70,90,55,85,65,75],
-  },
-  {
-    title: 'Orbit Finance',
-    subtitle: 'Sistema de producto fintech',
-    category: 'ux-ui',
-    description: 'Sistema de producto financiero que ordena operaciones, reportes y decisiones para equipos en crecimiento.',
-    tech: ['TypeScript', 'Figma', 'Storybook', 'Charts'],
-    color: '#fb7185',
-    bgFrom: '#1b050b', bgTo: '#320914',
-    year: '2022', role: 'UX/UI + Sistema de diseño',
-    image: 'https://images.unsplash.com/photo-1556761175-b413da4baf72?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Informe mensual'], ['13px','#f0ebe3','Outfit','Los ingresos subieron 18,4%'], ['10px','#f0ebe3','JetBrains Mono','Actualizado hace 2 min']],
-    screenBars: [65,85,45,75,95,55,80,60,90,70],
-  },
-  {
-    title: 'Forma Objects',
-    subtitle: 'Motion para lanzamiento de producto',
-    category: 'motion-graphics',
-    description: 'Lanzamiento audiovisual para una colección de objetos cotidianos, con foco en materiales, ritmo y formas.',
-    tech: ['Cinema 4D', 'After Effects', 'Octane', 'Sound Design'],
-    color: '#c084fc',
-    bgFrom: '#10051c', bgTo: '#1d0a32',
-    year: '2022', role: 'Diseño de movimiento',
-    image: 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Secuencia 04'], ['13px','#f0ebe3','Outfit','Estudio de material y luz'], ['10px','#f0ebe3','JetBrains Mono','Render completo']],
-    screenBars: [45,75,90,55,85,65,95,50,80,60],
-  },
-  {
-    title: 'Casa Norte',
-    subtitle: 'Portfolio de arquitectura',
-    category: 'diseno-web',
-    description: 'Portfolio digital para un estudio de arquitectura que combina documentación de obra, narrativa y exploración visual.',
-    tech: ['Webflow', 'GSAP', 'CMS', 'Art Direction'],
-    color: '#fb923c',
-    bgFrom: '#1d0d00', bgTo: '#301900',
-    year: '2021', role: 'Diseño web + Dirección',
-    image: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=1800&h=1000&fit=crop&auto=format',
-    screenLines: [['9px','#ffffff66','JetBrains Mono','Proyecto 07'], ['13px','#f0ebe3','Outfit','Luz, volumen, espacio'], ['10px','#f0ebe3','JetBrains Mono','Ver caso de estudio ↗']],
-    screenBars: [75,50,90,65,80,45,85,70,95,55],
-  },
-]; */
-
-let projects = [];
-const baseProjects = projects;
-
-function deduplicateProjects(projectList) {
-  const uniqueProjects = new Map();
-  projectList.forEach(project => {
-    const key = project.title?.trim().toLowerCase() || project.id;
-    if (key) uniqueProjects.set(key, project);
-  });
-  return [...uniqueProjects.values()];
+function useAdminProjects(projects){
+if(window.fillMural)window.fillMural(projects);
+var categories={"diseno-grafico":"Diseño Gráfico","diseno-web":"Diseño Web","ux-ui":"UX / UI"};
+var seenTitles=new Set();
+var published=projects.filter(function(project){return project&&!project.id?.startsWith("base-")&&!project.base}).sort(function(a,b){return (a.position??Number.MAX_SAFE_INTEGER)-(b.position??Number.MAX_SAFE_INTEGER)}).filter(function(project){
+var title=String(project.title||"").trim().toLowerCase();
+if(!title)return true;
+if(seenTitles.has(title))return false;
+seenTitles.add(title);
+return true;
+}).map(function(project){var year=(project.createdAt&&new Date(project.createdAt.toDate?project.createdAt.toDate():project.createdAt).getFullYear())||new Date().getFullYear(),categoryKey=project.category==="motion-graphics"?"diseno-grafico":project.category;if(!categories[categoryKey])categoryKey="diseno-grafico";var category=categories[categoryKey],title=projectCopy(project.title),description=projectCopy(project.description);return [title,category+" · "+year,"#b9bf9c",title,title,description,title,description,project.image||"",project.video||"",project.link||"",categoryKey]});
+if(published.length){portfolioProjects=published;cur=0;drawP()}
 }
+try{var localAdminProjects=JSON.parse(localStorage.getItem("portfolioCustomProjects")||"[]");useAdminProjects(localAdminProjects)}catch(error){console.warn("No se pudieron leer los proyectos locales del panel.",error)}
+var portfolioFirebaseConfig={apiKey:"AIzaSyAuGvpVGinoycXN0N52yisDX1WvWYxUygE",authDomain:"portfolio-7d3b4.firebaseapp.com",projectId:"portfolio-7d3b4",storageBucket:"portfolio-7d3b4.firebasestorage.app",messagingSenderId:"478745682924",appId:"1:478745682924:web:02c247756be99f5439d6c9"};
+Promise.all([import("https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js")]).then(function(modules){var app=modules[0].initializeApp(portfolioFirebaseConfig,"portfolio-home"),db=modules[1].getFirestore(app);modules[1].onSnapshot(modules[1].collection(db,"portfolioProjects"),function(snapshot){useAdminProjects(snapshot.docs.map(function(item){return Object.assign({id:item.id},item.data())}))},function(error){console.error("No se pudieron cargar los proyectos publicados desde Firebase.",error)})}).catch(function(error){console.error("No se pudo conectar con Firebase para cargar los proyectos.",error)});
 
-function sortProjectsByPosition(projectList) {
-  let savedOrder = [];
-  try {
-    savedOrder = JSON.parse(localStorage.getItem(PROJECT_ORDER_KEY)) || [];
-  } catch (error) {
-    savedOrder = [];
-  }
+var skillsCategories=[["Motion Graphics",["After Effects","Premiere Pro","Cinema 4D","Blender","CapCut","Affinity"]],["Diseño Gráfico",["Photoshop","Illustrator","InDesign","Figma","Canva","Affinity","Branding","Identidad visual","Diseño editorial"]],["Desarrollo Web",["HTML","CSS","JavaScript","React","Node.js","Firebase","GitHub","Vercel","WordPress","Webflow","Framer","Visual Studio Code","Unity"]],["UX / UI",["UX Research","Wireframes","Prototipado","Design Systems","UI Design","Usabilidad","Arquitectura de información","A/B testing","Maze","Google Analytics"]],["IA / Productividad",["ChatGPT","Gemini","Claude","Notion"]]];
+function drawA(o){$("acc").innerHTML=skillsCategories.map(function(s,i){var x=i===o;return '<div class="acc" data-o="'+(x?1:0)+'"><button data-i="'+i+'" aria-expanded="'+x+'">'+s[0]+'<span>'+(x?"Cerrar":"Abrir")+'</span></button><div class="b">'+s[1].map(function(k){return "<i>"+k+"</i>"}).join("")+'</div></div>'}).join("")}
+var so=0;drawA(so);$("acc").onclick=function(e){var b=e.target.closest("button");if(b){var i=+b.dataset.i;so=so===i?-1:i;drawA(so)}};
 
-  const orderMap = new Map(savedOrder.map((key, index) => [key, index]));
-  return [...projectList].sort((first, second) => {
-    const firstPosition = first.position ?? orderMap.get(first.id || first.title);
-    const secondPosition = second.position ?? orderMap.get(second.id || second.title);
-    if (firstPosition === undefined && secondPosition === undefined) return 0;
-    if (firstPosition === undefined) return 1;
-    if (secondPosition === undefined) return -1;
-    return firstPosition - secondPosition;
-  });
-}
-
-function optimizeUnsplashImage(image) {
-  if (typeof image !== 'string' || !image.startsWith('https://images.unsplash.com/')) return image;
-
-  const url = new URL(image);
-  url.searchParams.set('w', '1200');
-  url.searchParams.set('h', '700');
-  url.searchParams.set('q', '65');
-  url.searchParams.set('fit', 'crop');
-  url.searchParams.set('auto', 'format');
-  return url.toString();
-}
-
-function normalizeProject(project, fallbackTitle = 'Proyecto personalizado') {
-  const categoryNames = {
-    'motion-graphics': 'Motion Graphic',
-    'diseno-grafico': 'Diseño Gráfico',
-    'diseno-web': 'Diseño Web',
-    'ux-ui': 'UX / UI'
-  };
-
-  return {
-    ...project,
-    image: optimizeUnsplashImage(project.image),
-    title: project.title || fallbackTitle,
-    subtitle: project.subtitle || categoryNames[project.category] || project.category || 'Proyecto personalizado',
-    tech: project.tech || [],
-    color: project.color || '#b8f552',
-    bgFrom: project.bgFrom || '#0a0a0a',
-    bgTo: project.bgTo || '#161616',
-    year: project.year || new Date(project.createdAt || Date.now()).getFullYear(),
-    role: project.role || 'Proyecto personalizado',
-    description: project.description || 'Proyecto publicado desde el panel de administración.'
-  };
-}
-
-function refreshProjectsFromStorage() {
-  try {
-    const removedProjects = JSON.parse(localStorage.getItem('portfolioRemovedProjects')) || [];
-    const customProjects = JSON.parse(localStorage.getItem('portfolioCustomProjects')) || [];
-    const normalizedCustomProjects = deduplicateProjects(
-      customProjects
-      .map(project => normalizeProject(project, project.title || 'Proyecto personalizado'))
-      .filter((project, index, list) => list.findIndex(candidate => {
-        if (project.id && candidate.id) return project.id === candidate.id;
-        return !project.id && !candidate.id && project.title === candidate.title;
-      }) === index)
-    );
-    const customTitles = new Set(normalizedCustomProjects.map(project => project.title));
-
-    projects = sortProjectsByPosition(baseProjects
-      .filter(project => !removedProjects.includes(project.title) && !customTitles.has(project.title))
-      .concat(normalizedCustomProjects));
-  } catch (error) {
-    // Mantiene los proyectos base si el almacenamiento local no es válido.
-  }
-}
-
-function listenToRemoteProjects() {
-  const q = query(collection(db, PROJECTS_COLLECTION), orderBy('createdAt', 'desc'));
-  onSnapshot(q, (snapshot) => {
-    const firebaseProjects = snapshot.docs.map(docSnap => {
-      const data = docSnap.data();
-      const createdAt = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : (data.createdAt || new Date().toISOString());
-      return normalizeProject({ ...data, id: docSnap.id, createdAt }, data.title || 'Proyecto nuevo');
-    });
-
-    const localProjects = deduplicateProjects(
-      (JSON.parse(localStorage.getItem('portfolioCustomProjects')) || [])
-        .filter(project => !project.id?.startsWith('base-'))
-    );
-    const filteredFirebaseProjects = firebaseProjects.filter(project => !project.id.startsWith('base-'));
-    const mergedProjects = sortProjectsByPosition(deduplicateProjects([...localProjects, ...filteredFirebaseProjects]));
-    localStorage.setItem('portfolioCustomProjects', JSON.stringify(mergedProjects));
-    refreshProjectsFromStorage();
-
-    const metric = document.getElementById('metric-projects');
-    if (metric) metric.innerHTML = '30<span>+</span>';
-
-    if (typeof buildProjectCards === 'function') {
-      buildProjectCards(document.querySelector('.filter-btn.active')?.getAttribute('data-filter') || 'all');
-    }
-
-    if (typeof updateHeroUI === 'function' && projects.length) {
-      heroActive = Math.min(heroActive, projects.length - 1);
-      buildHeroSlides();
-      buildHeroDots();
-      updateHeroUI(heroActive);
-    }
-
-    if (typeof window.refreshPortfolioLanguage === 'function') window.refreshPortfolioLanguage();
-  }, (error) => {
-    console.warn('No se pudo escuchar proyectos de Firebase:', error);
-    refreshProjectsFromStorage();
-  });
-}
-
-refreshProjectsFromStorage();
-listenToRemoteProjects();
-
-const tools = [
-  'Figma', 'Photoshop', 'Illustrator', 'After Effects', 'Premiere Pro',
-  'InDesign', 'Blender', 'Webflow', 'Framer', 'WordPress', 'Elementor',
-  'HTML', 'CSS', 'JavaScript', 'React', 'Bootstrap', 'GitHub', 'Git',
-  'ChatGPT', 'Gemini', 'Claude', 'Affinity', 'CapCut', 'Notion', 'Canva',
-  'Google Analytics', 'Maze', 'Visual Studio Code', 'Vercel', 'Node.js', 'Firebase'
+/* ===== Mural de videos ===== */
+/* Cada "slot" tiene una forma fija en el mural. "src" acepta rutas locales o URLs (.mp4 / .webm).
+   Si lo dejás vacío, se usan los videos cargados en el panel de administración. "link" es opcional (se abre al hacer clic). */
+var muralVideos=[
+{src:"assets/video-parpadeo.mp4",poster:"",link:""},  /* 1 · horizontal */
+{src:"assets/V09044g40000cm9n7l7og65qtj3giv60.mp4",poster:"",link:"https://www.tiktok.com/@matiasbarrale2/video/7690642603947363591"},  /* 2 · vertical */
+{src:"assets/v09044g40000cqcuc17og65mpks49j90.mp4",poster:"",link:"https://www.tiktok.com/@matiasbarrale2/video/7686538030429244680"},  /* 3 · cuadrado chico */
+{src:"assets/V14044g50000d4jiu37og65jokfl1rf0.mp4",poster:"",link:"https://www.instagram.com/reel/DBK_4sSgo6s"},                        /* 4 · vertical */
+{src:"assets/videojuego animado terminado.mp4",poster:"",link:""},  /* 5 · horizontal */
+{src:"assets/V14044g50000d4mv1r7og65qr83kvqhg.mp4",poster:"",link:"https://www.instagram.com/reel/DAkP3R0Ax3H"},  /* 6 · cuadrado */
+{src:"assets/__video-test.mp4",poster:"",link:""},  /* 7 · cuadrado */
+{src:"assets/V14044g50000d4s30snog65ufgaa33qg.mp4",poster:"",link:"https://www.youtube.com/watch?v=o68mFK6Rzec"},  /* 8 · vertical */
+{src:"assets/Video Project 11.mp4",poster:"",link:""},  /* 9 · horizontal */
+{src:"assets/v09044g40000cqcuc17og65mpks49j90.mp4",poster:"",link:""},  /* 10 · cuadrado chico */
+{src:"assets/video-parpadeo.mp4",poster:"",link:""},  /* 11 · horizontal */
+{src:"assets/VIDEO sin MUSICA 3.mp4",poster:"",link:""}   /* 12 · vertical */
 ];
-
-function renderToolsGrid() {
-  const toolsGrid = document.getElementById('toolsGrid');
-  if (!toolsGrid) return;
-
-  toolsGrid.innerHTML = tools.map(tool => `
-    <span class="tool-pill">${tool}</span>
-  `).join('');
-}
-
-const skills = [
-  { category: 'Motion Graphics', items: ['After Effects', 'Premiere Pro', 'Cinema 4D', 'Blender', 'CapCut', 'Affinity'] },
-  { category: 'Diseño Gráfico', items: ['Photoshop', 'Illustrator', 'InDesign', 'Figma', 'Canva', 'Affinity', 'Branding', 'Identidad visual', 'Diseño editorial'] },
-  { category: 'Desarrollo Web', items: ['HTML', 'CSS', 'JavaScript', 'React', 'Node.js', 'Firebase', 'GitHub', 'Vercel', 'WordPress', 'Webflow', 'Framer', 'Visual Studio Code', 'Unity'] },
-  { category: 'UX / UI', items: ['UX Research', 'Wireframes', 'Prototipado', 'Design Systems', 'UI Design', 'Usabilidad', 'Arquitectura de información', 'A/B testing', 'Maze', 'Google Analytics'] },
-  { category: 'IA / Productividad', items: ['ChatGPT', 'Gemini', 'Claude', 'Notion'] }
-];
-
-renderToolsGrid();
-const metricProjects = document.getElementById('metric-projects');
-if (metricProjects) metricProjects.innerHTML = '30<span>+</span>';
-
-const arsPerUsd = 1200;
-const currencyOptions = document.querySelectorAll('.currency-option');
-const priceNumbers = document.querySelectorAll('.price-number');
-const priceCurrencies = document.querySelectorAll('.price-currency');
-
-function updatePrices(currency) {
-  priceNumbers.forEach(price => {
-    const usdValue = Number(price.dataset.usd);
-    const value = currency === 'ars' ? usdValue * arsPerUsd : usdValue;
-    price.textContent = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(value);
-  });
-  priceCurrencies.forEach(label => { label.textContent = currency.toUpperCase(); });
-  currencyOptions.forEach(option => {
-    const isActive = option.dataset.currency === currency;
-    option.classList.toggle('active', isActive);
-    option.setAttribute('aria-pressed', String(isActive));
-  });
-}
-
-currencyOptions.forEach(option => {
-  option.addEventListener('click', () => updatePrices(option.dataset.currency));
+(function(){
+var MG=["#c9ccd0","#f2c94c","#e5dccb","#3a4650","#d6d9dc","#fb5427","#b9bf9c","#8f6e4c","#d6c3b0","#a9b4bd","#e8b87a","#7c8c7a"],auto=[],vio=null,cycleIndexes=[];
+function play(v){var r=v.play();if(r&&r.catch)r.catch(function(error){console.warn("No se pudo reproducir automáticamente un video del mural.",error)})}
+function render(){
+var el=$("plats");if(vio)vio.disconnect();
+var fixedSources=[];
+muralVideos.forEach(function(v){if(v&&v.src&&!fixedSources.includes(v.src))fixedSources.push(v.src)});
+var available=[];
+auto.forEach(function(v){if(v&&v.src&&!fixedSources.includes(v.src)&&!available.some(function(item){return item.src===v.src}))available.push(v)});
+var pool=fixedSources.map(function(src){return{src:src,poster:"",link:""}}).concat(available);
+available.concat(fixedSources.map(function(src){return{src:src,poster:"",link:""}})).forEach(function(item){
+if(item&&item.src&&!pool.some(function(p){return p.src===item.src}))pool.push(item);
 });
-updatePrices('usd');
-
-/* ── PRICING TABS (Diseño Web / Video) ── */
-const pricingTabs = document.querySelectorAll('.pricing-tab');
-const pricingGridWeb = document.getElementById('pricing-grid-web');
-const pricingGridVideo = document.getElementById('pricing-grid-video');
-
-pricingTabs.forEach(tab => {
-  tab.addEventListener('click', () => {
-    pricingTabs.forEach(t => {
-      t.classList.remove('active');
-      t.setAttribute('aria-selected', 'false');
-    });
-    tab.classList.add('active');
-    tab.setAttribute('aria-selected', 'true');
-
-    const isVideo = tab.dataset.service === 'video';
-    pricingGridWeb.classList.toggle('hidden', isVideo);
-    pricingGridVideo.classList.toggle('hidden', !isVideo);
-  });
+var extras=[],usedSources=Object.create(null),assignedSources=[];
+assignedSources.length=muralVideos.length;
+for(var s=0;s<muralVideos.length;s++){if(muralVideos[s].src){assignedSources[s]=muralVideos[s].src;usedSources[muralVideos[s].src]=true}}
+var desktopPositions=[[1,1],[1,6],[4,4],[4,1],[6,4],[1,9],[5,9],[1,13],[1,16],[4,16],[6,13],[4,18]];
+el.innerHTML='<div class="mural">'+muralVideos.map(function(v,i){
+var au=null;
+if(!v.src&&available.length){
+var pos=desktopPositions[i]||[i,0];
+var candidates=available.filter(function(item){return !usedSources[item.src]});
+var separated=candidates.filter(function(item){
+return !assignedSources.some(function(source,j){
+if(!source||j===i)return false;
+var other=desktopPositions[j]||[j,0];
+var adjacent=Math.abs(pos[0]-other[0])<=2&&Math.abs(pos[1]-other[1])<=3;
+return adjacent&&source===item.src;
 });
-
-/* ── PRICING LEADS ── */
-const leadModal = document.getElementById('lead-modal');
-const leadForm = document.getElementById('lead-form');
-const leadSelectedPlan = document.getElementById('lead-selected-plan');
-const leadStatus = document.getElementById('lead-form-status');
-const leadSubmit = leadForm?.querySelector('button[type="submit"]');
-let selectedLead = null;
-
-function closeLeadModal() {
-  if (!leadModal) return;
-  leadModal.hidden = true;
-  leadModal.setAttribute('aria-hidden', 'true');
-  document.body.classList.remove('modal-open');
-}
-
-function openLeadModal(card) {
-  if (!leadModal || !leadForm) return;
-
-  const plan = card.querySelector('.price-label')?.textContent.trim() || 'Plan';
-  const price = card.querySelector('.price-number')?.textContent.trim() || '';
-  const currency = card.querySelector('.price-currency')?.textContent.trim() || 'USD';
-  selectedLead = { plan, price, currency };
-  leadForm.reset();
-  leadSelectedPlan.textContent = `${plan} - ${currency} ${price}`;
-  leadStatus.textContent = '';
-  leadSubmit.disabled = false;
-  leadModal.hidden = false;
-  leadModal.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('modal-open');
-  document.getElementById('lead-contact')?.focus();
-}
-
-document.querySelectorAll('.price-cta').forEach(button => {
-  button.addEventListener('click', event => {
-    event.preventDefault();
-    openLeadModal(button.closest('.price-card'));
-  });
 });
-
-document.querySelectorAll('[data-lead-close]').forEach(button => {
-  button.addEventListener('click', closeLeadModal);
+if(separated.length)candidates=separated;
+if(candidates.length){
+au=candidates[i%candidates.length];
+usedSources[au.src]=true;
+assignedSources[i]=au.src;
+extras[i]=au;
+}
+}
+au=extras[i]||null,src=v.src||(au&&au.src)||"",poster=v.poster||(au&&au.poster)||"",link=v.link||(au&&au.link)||"";
+var tag=link?"a":"div",attrs=link?' href="'+link+'" target="_blank" rel="noopener noreferrer"':"";
+if(src&&!pool.some(function(p){return p.src===src}))pool.push({src:src,poster:poster,link:link});
+if(pool.length){if(cycleIndexes[i]==null){var initialIndex=pool.findIndex(function(p){return p.src===src});cycleIndexes[i]=initialIndex>=0?initialIndex:0}}
+var media=src?'<video data-slot="'+i+'" src="'+src+'"'+(poster?' poster="'+poster+'"':"")+' autoplay muted loop playsinline preload="metadata" disablepictureinpicture></video>':"";
+return"<"+tag+' class="mv s'+(i+1)+(src?"":" empty")+'" style="--g:'+MG[i%MG.length]+'"'+attrs+">"+media+"</"+tag+">"}).join("")+"</div>";
+var vids=[].slice.call(el.querySelectorAll("video"));
+vids.forEach(function(v){v.muted=true;v.defaultMuted=true});
+vids.forEach(function(v){
+v.removeAttribute("loop");
+v.addEventListener("loadedmetadata",function(){
+var limit=Number.isFinite(v.duration)&&v.duration>30?15:10;
+v.dataset.clipEnd=String(Math.min(v.duration,limit));
+v.dataset.switching="";
 });
-
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && leadModal && !leadModal.hidden) closeLeadModal();
+function advance(){
+if(pool.length<2)return;
+if(v.dataset.switching==="1")return;
+v.dataset.switching="1";
+v.dataset.clipEnd="";
+var slot=+v.dataset.slot,current=cycleIndexes[slot]||0,next=(current+1)%pool.length,item=pool[next];
+cycleIndexes[slot]=next;
+v.poster=item.poster||"";
+v.src=item.src;
+v.load();
+play(v);
+}
+v.addEventListener("timeupdate",function(){
+var clipEnd=parseFloat(v.dataset.clipEnd);
+if(v.dataset.switching!=="1"&&Number.isFinite(clipEnd)&&v.currentTime>=clipEnd)advance();
 });
-
-leadForm?.addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!selectedLead || !leadSubmit) return;
-
-  const name = document.getElementById('lead-name').value.trim();
-  const method = document.getElementById('lead-method').value;
-  const contact = document.getElementById('lead-contact').value.trim();
-  if (!contact) return;
-
-  leadSubmit.disabled = true;
-  leadStatus.textContent = localizedText('Enviando...');
-
-  try {
-    await addDoc(collection(db, LEADS_COLLECTION), {
-      name,
-      method,
-      contact,
-      plan: selectedLead.plan,
-      price: selectedLead.price,
-      currency: selectedLead.currency,
-      language: currentLanguage,
-      createdAt: serverTimestamp()
-    });
-    leadStatus.textContent = localizedText('¡Mensaje enviado! Me voy a contactar pronto.');
-    setTimeout(closeLeadModal, 1200);
-  } catch (error) {
-    console.error('No se pudo guardar el contacto:', error);
-    leadStatus.textContent = localizedText('No se pudo enviar. Probá nuevamente.');
-    leadSubmit.disabled = false;
-  }
+v.addEventListener("ended",advance);
 });
-
-/* ── NAVBAR ── */
-const navbar = document.getElementById('navbar');
-const navToggle = document.querySelector('.nav-toggle');
-const navLinks = document.querySelector('.nav-links');
-const navSectionLinks = [...document.querySelectorAll('.nav-links a[href^="#"]')]
-  .filter(link => !link.classList.contains('nav-cta'));
-
-function setMenuState(isOpen) {
-  navbar.classList.toggle('menu-open', isOpen);
-  document.body.classList.toggle('menu-active', isOpen);
-  navToggle.setAttribute('aria-expanded', String(isOpen));
-  navToggle.setAttribute('aria-label', localizedText(isOpen ? 'Cerrar menú' : 'Abrir menú'));
-  navLinks.setAttribute('aria-hidden', String(!isOpen));
-}
-
-navToggle.addEventListener('click', () => {
-  setMenuState(!navbar.classList.contains('menu-open'));
-});
-
-navLinks.addEventListener('click', event => {
-  const target = event.target;
-  const link = target instanceof Element ? target.closest('a') : null;
-
-  if (target === navLinks) {
-    setMenuState(false);
-    return;
-  }
-
-  if (link) {
-    const href = link.getAttribute('href');
-    if (!href || !href.startsWith('#')) {
-      setMenuState(false);
-      return;
-    }
-
-    const section = document.querySelector(href);
-    if (section) {
-      event.preventDefault();
-      setMenuState(false);
-      window.history.pushState(null, '', href);
-      requestAnimationFrame(() => section.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    }
-  }
-});
-
-document.addEventListener('click', event => {
-  if (!navbar.contains(event.target)) setMenuState(false);
-});
-
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && navbar.classList.contains('menu-open')) {
-    setMenuState(false);
-    navToggle.focus();
-  }
-});
-
-window.addEventListener('resize', () => {
-  if (window.innerWidth > 720 && navbar.classList.contains('menu-open')) setMenuState(false);
-});
-
-function updateActiveNav() {
-  const currentPosition = window.scrollY + 140;
-  let activeId = 'hero';
-
-  navSectionLinks.forEach(link => {
-    const section = document.querySelector(link.getAttribute('href'));
-    if (section && section.offsetTop <= currentPosition) activeId = section.id;
-  });
-
-  navSectionLinks.forEach(link => {
-    link.classList.toggle('active', link.getAttribute('href') === '#' + activeId);
-  });
-}
-
-window.addEventListener('scroll', () => {
-  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60);
-  updateActiveNav();
-}, { passive: true });
-updateActiveNav();
-
-/* ── HERO ── */
-let heroActive = 0;
-let heroTransitioning = false;
-let heroTimer = null;
-
-function buildHeroSlides() {
-  const container = document.getElementById('hero-slides');
-  container.innerHTML = '';
-  projects.forEach((p, i) => {
-    const div = document.createElement('div');
-    div.className = 'hero-slide' + (i === heroActive ? ' active' : '');
-    div.id = 'hero-slide-' + i;
-
-    if (p.video) {
-      div.classList.add('hero-slide-video');
-      div.innerHTML = `
-        <div class="hero-spotlight"></div>
-        <div class="hero-floor-light"></div>
-        <div class="phone-stage">
-          <div class="phone-glow" style="--pcolor:${p.color}"></div>
-          <div class="phone-mockup">
-            <div class="phone-notch"></div>
-            <div class="phone-screen">
-              <video src="${p.video}" autoplay muted loop playsinline></video>
-              <div class="phone-screen-sheen"></div>
-            </div>
-          </div>
-          <div class="phone-floor-shadow"></div>
-        </div>
-      `;
-    } else if (p.image) {
-      const img = document.createElement('img');
-      img.src = p.image;
-      img.alt = p.title;
-      div.appendChild(img);
-    } else {
-      div.classList.add('hero-slide-empty');
-    }
-
-    container.appendChild(div);
-  });
-}
-
-function syncHeroVideos() {
-  document.querySelectorAll('#hero-slides .hero-slide').forEach((slide, index) => {
-    const video = slide.querySelector('video');
-    if (!video) return;
-
-    if (index === heroActive && slide.classList.contains('active')) {
-      video.play().catch(() => {});
-    } else {
-      video.pause();
-    }
-  });
-}
-
-function buildHeroDots() {
-  const container = document.getElementById('hero-dots');
-  container.innerHTML = '';
-  projects.forEach((_, i) => {
-    const btn = document.createElement('button');
-    btn.className = 'hero-dot' + (i === heroActive ? ' active' : '');
-    btn.addEventListener('click', () => heroGoTo(i));
-    container.appendChild(btn);
-  });
-}
-
-function updateHeroUI(idx) {
-  const p = projects[idx];
-
-  document.getElementById('hero-eyebrow').style.color = p.color;
-  document.getElementById('hero-accent').style.color = p.color;
-  document.getElementById('hero-btn').style.background = p.color;
-
-  document.getElementById('hero-project-bar').style.background = p.color;
-  document.getElementById('hero-project-label').style.color = p.color;
-  document.getElementById('hero-project-label').textContent = p.year + ' — ' + localizedText(p.role);
-
-  const titleEl = document.getElementById('hero-project-title');
-  titleEl.classList.remove('animate');
-  void titleEl.offsetWidth;
-  titleEl.classList.add('animate');
-  titleEl.textContent = p.title;
-
-  const subEl = document.getElementById('hero-project-sub');
-  subEl.classList.remove('animate');
-  void subEl.offsetWidth;
-  subEl.classList.add('animate');
-  subEl.textContent = localizedText(p.subtitle);
-
-  const pillsEl = document.getElementById('hero-tech-pills');
-  pillsEl.innerHTML = '';
-  p.tech.forEach(t => {
-    const span = document.createElement('span');
-    span.className = 'hero-tech-pill';
-    span.textContent = t;
-    span.style.border = '1px solid ' + p.color + '55';
-    span.style.color = p.color;
-    span.style.background = p.color + '0a';
-    pillsEl.appendChild(span);
-  });
-
-  document.getElementById('hero-counter-active').textContent = String(idx + 1).padStart(2, '0');
-  document.getElementById('hero-counter-active').style.color = p.color;
-  document.getElementById('hero-counter-total').textContent = ' / ' + String(projects.length).padStart(2, '0');
-
-  document.querySelectorAll('.hero-dot').forEach((d, i) => {
-    d.classList.toggle('active', i === idx);
-    d.style.background = i === idx ? p.color : 'rgba(255,255,255,0.2)';
-  });
-
-  const bar = document.getElementById('hero-progress-bar');
-  bar.style.background = p.color;
-  bar.style.animation = 'none';
-  void bar.offsetWidth;
-  bar.style.animation = 'progressBar 5s linear forwards';
-
-  syncProjectCards();
-}
-
-function heroGoTo(idx) {
-  if (heroTransitioning || idx === heroActive) return;
-  heroTransitioning = true;
-  clearTimeout(heroTimer);
-  const prev = heroActive;
-  heroActive = idx;
-  document.getElementById('hero-slide-' + prev).classList.remove('active');
-  document.getElementById('hero-slide-' + idx).classList.add('active');
-  syncHeroVideos();
-  updateHeroUI(idx);
-  setTimeout(() => { heroTransitioning = false; startHeroTimer(); }, 900);
-}
-
-function startHeroTimer() {
-  clearTimeout(heroTimer);
-  heroTimer = setTimeout(() => heroGoTo((heroActive + 1) % projects.length), 5000);
-}
-
-buildHeroSlides();
-buildHeroDots();
-if (projects.length) {
-  syncHeroVideos();
-  updateHeroUI(0);
-  startHeroTimer();
-}
-
-setTimeout(() => {
-  ['hero-eyebrow','hero-title','hero-tagline','hero-ctas','hero-project-info','hero-controls'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.add('loaded');
-  });
-}, 120);
-
-/* ── PROJECTS (FILA DE TARJETAS SINCRONIZADA CON EL INICIO) ── */
-
-// Crea las tarjetas horizontales; cada una guarda su índice real dentro de `projects`
-// para poder mostrarla en el hero sin importar el filtro activo.
-function buildProjectCards(filter) {
-  const row = document.getElementById('projects-row');
-  row.innerHTML = '';
-
-  projects.forEach((p, i) => {
-    if (filter !== 'all' && p.category !== filter) return;
-
-    const card = document.createElement('article');
-    card.className = 'project-card' + (i === heroActive ? ' active' : '');
-    card.dataset.index = String(i);
-    card.style.setProperty('--pcolor', p.color);
-    card.setAttribute('role', 'button');
-    card.tabIndex = 0;
-    card.setAttribute('aria-label', localizedText('Ver') + ' ' + p.title + ' ' + localizedText('en el inicio'));
-
-    const mediaMarkup = p.video
-      ? `<video src="${p.video}" autoplay muted loop playsinline preload="metadata"></video>`
-      : p.image ? `<img src="${p.image}" alt="${p.title}" />` : '';
-
-    card.innerHTML = `
-      <div class="project-card-media ${p.video ? 'has-video' : p.image ? '' : 'no-image'}">${mediaMarkup}</div>
-      <div class="project-card-overlay"></div>
-      <div class="project-card-info">
-        <div class="project-card-meta">
-          <span class="project-card-index">${String(i + 1).padStart(2, '0')}</span>
-          <span class="project-card-year">${p.year}</span>
-        </div>
-        <h3 class="project-card-title">${p.title}</h3>
-        <p class="project-card-sub">${localizedText(p.subtitle)}</p>
-      </div>
-    `;
-
-    if (p.video) {
-      const video = card.querySelector('.project-card-media video');
-      if (video) {
-        video.addEventListener('loadeddata', () => {
-          video.play().catch(() => {});
-        });
-      }
-    }
-
-    if (p.link) {
-      const projectLink = document.createElement('a');
-      projectLink.className = 'project-card-link';
-      projectLink.href = p.link;
-      projectLink.target = '_blank';
-      projectLink.rel = 'noopener noreferrer';
-      projectLink.textContent = localizedText('Ver proyecto ↗');
-      projectLink.setAttribute('aria-label', `${localizedText('Abrir')} ${p.title}`);
-      projectLink.addEventListener('click', event => event.stopPropagation());
-      card.querySelector('.project-card-info').appendChild(projectLink);
-    }
-
-    card.addEventListener('click', () => selectProjectInHero(i));
-    card.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        selectProjectInHero(i);
-      }
-    });
-    row.appendChild(card);
-  });
-}
-
-// Al apretar una tarjeta, ese proyecto pasa a mostrarse en el inicio y hacemos scroll hacia arriba.
-function selectProjectInHero(idx) {
-  heroGoTo(idx);
-  document.getElementById('hero').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-// Marca como activa la tarjeta que corresponde al proyecto que se ve actualmente en el inicio
-// (se llama tanto al hacer click como en cada avance automático del hero).
-function syncProjectCards() {
-  document.querySelectorAll('.project-card').forEach(card => {
-    card.classList.toggle('active', Number(card.dataset.index) === heroActive);
-  });
-}
-
-// Inicialización de la sección Proyectos
-buildProjectCards('all');
-syncProjectCards();
-
-// Control de botones de filtro
-document.querySelectorAll('.filter-btn').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    e.target.classList.add('active');
-    const filter = e.target.getAttribute('data-filter');
-    buildProjectCards(filter);
-    document.getElementById('projects-row').classList.toggle('mode-vertical', filter === 'motion-graphics');
-    document.querySelector('.projects-row-wrap').scrollTo({ left: 0, behavior: 'smooth' });
-    updateProjectsNavigationSoon();
-  });
-});
-
-// Después de cambiar de tamaño las tarjetas (modo vertical), recalculamos la navegación del carrusel.
-function updateProjectsNavigationSoon() {
-  requestAnimationFrame(() => {
-    if (typeof updateProjectsNavigation === 'function') updateProjectsNavigation();
-  });
-}
-
-/* ── PROJECTS CAROUSEL ── */
-const projectsRowWrap = document.querySelector('.projects-row-wrap');
-const projectsPrevButton = document.querySelector('.projects-nav-prev');
-const projectsNextButton = document.querySelector('.projects-nav-next');
-
-function updateProjectsNavigation() {
-  const maxScroll = projectsRowWrap.scrollWidth - projectsRowWrap.clientWidth;
-  projectsPrevButton.disabled = projectsRowWrap.scrollLeft <= 1;
-  projectsNextButton.disabled = projectsRowWrap.scrollLeft >= maxScroll - 1;
-}
-
-function moveProjects(direction) {
-  const card = projectsRowWrap.querySelector('.project-card');
-  if (!card) return;
-  projectsRowWrap.scrollBy({ left: direction * (card.offsetWidth + 20), behavior: 'smooth' });
-}
-
-projectsPrevButton.addEventListener('click', () => moveProjects(-1));
-projectsNextButton.addEventListener('click', () => moveProjects(1));
-projectsRowWrap.addEventListener('scroll', updateProjectsNavigation, { passive: true });
-window.addEventListener('resize', updateProjectsNavigation);
-updateProjectsNavigation();
-
-/* ── SKILLS ── */
-const skillsGroups = document.getElementById('skills-groups');
-skills.forEach(group => {
-  const col = document.createElement('div');
-  col.className = 'skill-group';
-  const label = document.createElement('button');
-  label.type = 'button';
-  label.className = 'skill-group-label';
-  label.textContent = group.category;
-  label.setAttribute('aria-expanded', 'false');
-  col.appendChild(label);
-  const items = document.createElement('div');
-  items.className = 'skill-items';
-  group.items.forEach((item, i) => {
-    const div = document.createElement('div');
-    div.className = 'skill-item';
-    div.style.transitionDelay = (i * 0.08) + 's';
-    div.textContent = item;
-    items.appendChild(div);
-  });
-  col.appendChild(items);
-  skillsGroups.appendChild(col);
-
-  label.addEventListener('click', () => {
-    const isOpen = col.classList.toggle('is-open');
-    label.setAttribute('aria-expanded', String(isOpen));
-  });
-});
-
-function updateTikTokAudioButton(button, isMuted) {
-  const label = isMuted
-    ? (currentLanguage === 'en' ? 'Unmute audio' : 'Activar audio')
-    : (currentLanguage === 'en' ? 'Mute audio' : 'Silenciar audio');
-  button.textContent = label;
-  button.setAttribute('aria-label', label);
-  button.setAttribute('aria-pressed', String(!isMuted));
-  button.dataset.audioMuted = String(isMuted);
-}
-
-document.querySelectorAll('.tiktok-audio-toggle').forEach(button => {
-  const card = button.closest('.content-card');
-  const player = card?.querySelector('iframe');
-  if (!player) return;
-
-  button.addEventListener('click', () => {
-    const isMuted = button.dataset.audioMuted !== 'false';
-    const nextMuted = !isMuted;
-    updateTikTokAudioButton(button, nextMuted);
-
-    if (player.dataset.playerReady !== 'true' || !player.contentWindow) return;
-    player.contentWindow.postMessage({
-      type: nextMuted ? 'mute' : 'unMute',
-      'x-tiktok-player': true
-    }, 'https://www.tiktok.com');
-  });
-});
-
-window.addEventListener('message', event => {
-  if (event.origin !== 'https://www.tiktok.com') return;
-
-  const player = [...document.querySelectorAll('#content-tiktok iframe')]
-    .find(frame => frame.contentWindow === event.source);
-  if (!player || event.data?.['x-tiktok-player'] !== true) return;
-
-  const button = player.closest('.content-card')?.querySelector('.tiktok-audio-toggle');
-  if (!button) return;
-
-  if (event.data.type === 'onPlayerReady') {
-    player.dataset.playerReady = 'true';
-    const isMuted = button.dataset.audioMuted !== 'false';
-    player.contentWindow.postMessage({
-      type: isMuted ? 'mute' : 'unMute',
-      'x-tiktok-player': true
-    }, 'https://www.tiktok.com');
-  } else if (event.data.type === 'onMute' && typeof event.data.value === 'boolean') {
-    updateTikTokAudioButton(button, event.data.value);
-  }
-});
-
-  const languagePairs = [
-    ['Inicio', 'Home'],
-    ['Proyectos', 'Projects'],
-    ['Servicios', 'Services'],
-    ['Contenido', 'Content'],
-    ['Precios', 'Pricing'],
-    ['Sobre mí', 'About me'],
-    ['Habilidades', 'Skills'],
-    ['Trabajemos', "Let's work together"],
-    ['Abrir menú', 'Open menu'],
-    ['Cerrar menú', 'Close menu'],
-    ['Barrale Design — Diseño web y Edición de Video', 'Barrale Design — Web Design and Video Editing'],
-    ['Diseño digital', 'Digital design'],
-    ['para tu web y redes', 'for your website and social media'],
-    ['Diseño gráfico, UX/UI y diseño web para emprendedores que buscan crear su sitio web, resolver un problema digital o editar contenido para redes sociales.', 'Graphic design, UX/UI and web design for entrepreneurs who want to build their website, solve a digital problem or edit content for social media.'],
-    ['Ver proyectos ↓', 'View projects ↓'],
-    ['Hablemos', "Let's talk"],
-    ['Proyectos', 'Projects'],
-    ['Trabajos', 'Recent'],
-    ['recientes.', 'work.'],
-    ['Tocá un proyecto para verlo al inicio.', 'Select a project to view it in the hero.'],
-    ['Todos', 'All'],
-    ['Diseño Web', 'Web Design'],
-    ['Diseño Gráfico', 'Graphic Design'],
-    ['Motion Graphic', 'Motion Graphics'],
-    ['Ver proyectos anteriores', 'Previous projects'],
-    ['Ver más proyectos', 'More projects'],
-    ['Volver al inicio', 'Back to top'],
-    ['Ver', 'View'],
-    ['en el inicio', 'in the hero'],
-    ['Abrir', 'Open'],
-    ['Servicios', 'Services'],
-    ['Ideas que toman ', 'Ideas that take '],
-    ['forma.', 'shape.'],
-    ['Encamino tu proyecto hacia una solucion certera de tu vision.', 'I guide your project toward a clear solution for your vision.'],
-    ['Diseño web', 'Web design'],
-    ['Sitios optimizados para la experiencia de tu cliente o para vender tus servicios y productos.', 'Websites optimized for your customers experience or to sell your services and products.'],
-    ['Diseño de interfaces intuitivas en base a tu publico objetivo y necesidades.', 'Intuitive interface design based on your target audience and needs.'],
-    ['Identidades visual en tu marca, diseño editorial, Conceptos claros que ayudan a destacar tu negocio visualmente.', 'Visual identities for your brand, editorial design and clear concepts that help your business stand out.'],
-    ['Edición de videos con animaciones dinamicas para llamar la atencion de tus publico en redes sociales.', 'Video editing with dynamic animations to capture your audiences attention on social media.'],
-    ['Proyectos realizados', 'Completed projects'],
-    ['Clientes satisfechos', 'Happy clients'],
-    ['Años creando', 'Years creating'],
-    ['Compromiso en cada entrega', 'Commitment in every delivery'],
-    ['Videos', 'Videos'],
-    ['de las redes sociales.', 'from social media.'],
-    ['Video próximo', 'Video coming soon'],
-    ['Ver perfil ↗', 'View profile ↗'],
-    ['Seguir', 'Follow'],
-    ['Suscribirse', 'Subscribe'],
-    ['Ver en Instagram ↗', 'View on Instagram ↗'],
-    ['Reel 1', 'Reel 1'],
-    ['Reel 2', 'Reel 2'],
-    ['Reel 3', 'Reel 3'],
-    ['Reel 4', 'Reel 4'],
-    ['Reel 5', 'Reel 5'],
-    ['Abrir Reel de Instagram 1', 'Open Instagram Reel 1'],
-    ['Abrir Reel de Instagram 2', 'Open Instagram Reel 2'],
-    ['Abrir Reel de Instagram 3', 'Open Instagram Reel 3'],
-    ['Abrir Reel de Instagram 4', 'Open Instagram Reel 4'],
-    ['Abrir Reel de Instagram 5', 'Open Instagram Reel 5'],
-    ['Videos de TikTok', 'TikTok videos'],
-    ['Videos de Instagram', 'Instagram videos'],
-    ['Videos de YouTube', 'YouTube videos'],
-    ['Activar audio', 'Unmute audio'],
-    ['Silenciar audio', 'Mute audio'],
-    ['Precios', 'Pricing'],
-    ['Elegí el plan ', 'Choose the plan '],
-    ['ideal para tu proyecto.', 'that fits your project.'],
-    ['Todos los planes se pueden adaptar a las necesidades y objetivos de tu marca.', 'All plans can be adapted to your brands needs and goals.'],
-    ['Edición de Video', 'Video Editing'],
-    ['Moneda', 'Currency'],
-    ['Básico', 'Basic'],
-    ['por proyecto', 'per project'],
-    ['Ideal para emprendedores', 'Ideal for entrepreneurs'],
-    ['Landing Page', 'Landing page'],
-    ['UX/UI básico', 'Basic UX/UI'],
-    ['Animaciones de entrada (fade, slide y hover)', 'Entrance animations (fade, slide and hover)'],
-    ['Diseño responsive', 'Responsive design'],
-    ['Integración con redes sociales', 'Social media integration'],
-    ['2 revisiones', '2 revisions'],
-    ['revisiones', 'revisions'],
-    ['Entrega en 5 días', 'Delivery in 5 days'],
-    ['cPanel para autogestión', 'cPanel for self-management'],
-    ['SEO básico', 'Basic SEO'],
-    ['Optimización de velocidad', 'Speed optimization'],
-    ['Optimización de imágenes', 'Image optimization'],
-    ['Soporte por 30 días', '30-day support'],
-    ['Más elegido', 'Most popular'],
-    ['Estándar', 'Standard'],
-    ['Perfecto para pequeñas empresas', 'Perfect for small businesses'],
-    ['Web de 3 páginas', '3-page website'],
-    ['UX/UI avanzado', 'Advanced UX/UI'],
-    ['Animaciones al hacer scroll y de entrada (fade, slide y hover)', 'Scroll and entrance animations (fade, slide and hover)'],
-    ['4 revisiones', '4 revisions'],
-    ['Entrega en 10 días', 'Delivery in 10 days'],
-    ['E-Commerce', 'E-Commerce'],
-    ['por video', 'per video'],
-    ['Tienda online lista para vender', 'Online store ready to sell'],
-    ['Catálogo de Hasta 50 productos cargados', 'Catalog with up to 50 products loaded'],
-    ['Pasarela de pago integrada', 'Integrated payment gateway'],
-    ['Panel de gestión completo', 'Complete management panel'],
-    ['Diseño responsive premium', 'Premium responsive design'],
-    ['Compatibilidad con todos los navegadores', 'Compatible with all browsers'],
-    ['Formulario de contacto avanzado', 'Advanced contact form'],
-    ['6 revisiones', '6 revisions'],
-    ['Soporte por 90 días', '90-day support'],
-    ['Entrega en 20 días', 'Delivery in 20 days'],
-    ['Hablar', 'Get in touch'],
-    ['Reel Simple', 'Simple Reel'],
-    ['Ideal para contenido frecuente de redes', 'Ideal for frequent social media content'],
-    ['Video de hasta 60 segundos', 'Video up to 60 seconds'],
-    ['Corte y ritmo de edición', 'Cuts and editing pace'],
-    ['Subtítulos', 'Subtitles'],
-    ['Música con derechos', 'Licensed music'],
-    ['Formato vertical (Reels/TikTok/Shorts)', 'Vertical format (Reels/TikTok/Shorts)'],
-    ['Entrega en 3 días', 'Delivery in 3 days'],
-    ['Motion graphics animado', 'Animated motion graphics'],
-    ['Corrección de color avanzada', 'Advanced color correction'],
-    ['Reel Pro', 'Pro Reel'],
-    ['Motion graphic para destacar tu marca', 'Motion graphics to make your brand stand out'],
-    ['Video de hasta 90 segundos', 'Video up to 90 seconds'],
-    ['Motion graphics y animaciones custom', 'Custom motion graphics and animations'],
-    ['Exportado para feed, story y reel', 'Exported for feed, story and reel'],
-    ['Archivos del proyecto', 'Project files'],
-    ['Entrega en 4 días', 'Delivery in 4 days'],
-    ['Paquete Mensual', 'Monthly Package'],
-    ['por mes', 'per month'],
-    ['Contenido constante para tus redes', 'Consistent content for your social media'],
-    ['8 videos editados por mes', '8 edited videos per month'],
-    ['Motion graphics avanzado', 'Advanced motion graphics'],
-    ['Calendario de entregas semanal', 'Weekly delivery schedule'],
-    ['3 revisiones por video', '3 revisions per video'],
-    ['Sobre mí', 'About me'],
-    ['Diseño con estrategia, ', 'Design with strategy, '],
-    ['código con intención.', 'code with intention.'],
-    ['Soy Matías Barrale, diseñador gráfico y desarrollador web enfocado en crear marcas y experiencias digitales que se entienden rápido, se sienten bien y funcionan con claridad.', 'I am Matias Barrale, a graphic designer and web developer focused on creating brands and digital experiences that are clear, feel right and work well.'],
-    ['Trabajo en proyectos donde el diseño no es solo estética: es estrategia, comunicación, claridad visual y una experiencia que realmente ayuda a crecer. Desde branding y diseño de interfaces hasta sitios web completos, acompaño a marcas y negocios a transformar su presencia digital.', 'I work on projects where design is more than aesthetics: it is strategy, communication, visual clarity and an experience that truly helps businesses grow. From branding and interface design to complete websites, I help brands and businesses transform their digital presence.'],
-    ['Actualmente estoy disponible para proyectos freelance, colaboraciones y trabajos a distancia desde Argentina, con foco en diseño visual, UX/UI y desarrollo web.', 'I am currently available for freelance projects, collaborations and remote work from Argentina, focused on visual design, UX/UI and web development.'],
-    ['Disponible ahora', 'Available now'],
-    ['Diseñador gráfico, diseñador web, editor de videos', 'Graphic designer, web designer, video editor'],
-    ['Trabajo remoto', 'Remote work'],
-    ['Habilidades', 'Skills'],
-    ['Mis herramientas ', 'My work '],
-    ['de trabajo.', 'tools.'],
-    ['Hablemos', "Let's talk"],
-    ['¿Tenés un proyecto ', 'Do you have a project '],
-    ['en mente?', 'in mind?'],
-    ['Siempre estoy abierto a conversaciones de tu proyecto y colaboraciones que tengan un gran valor. Escribime.', 'I am always open to discussing your project and meaningful collaborations. Send me a message.'],
-    ['© 2026 Barrale Design. Todos los derechos reservados.', '© 2026 Barrale Design. All rights reserved.'],
-    ['Ver proyecto ↗', 'View project ↗']
-  ];
-
-  portfolioLanguageMap = Object.fromEntries(languagePairs.flatMap(([spanish, english]) => [
-    [spanish, { es: spanish, en: english }],
-    [english, { es: spanish, en: english }]
-  ]));
-
-  function localizedText(value) {
-    return portfolioLanguageMap?.[value]?.[currentLanguage] || value;
-  }
-
-  function translatePage(language) {
-    document.documentElement.lang = language;
-    document.title = language === 'en' ? 'Barrale Design — Digital design' : 'Barrale Design';
-
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      if (node.parentElement?.closest('.project-card-title, #hero-project-title')) continue;
-      const value = node.nodeValue.trim();
-      const translation = portfolioLanguageMap?.[value];
-      if (!translation) continue;
-      node.nodeValue = node.nodeValue.replace(value, translation[language]);
-    }
-
-    const languageToggle = document.getElementById('language-toggle');
-    if (languageToggle) {
-      languageToggle.textContent = language === 'en' ? 'ES' : 'EN';
-      languageToggle.setAttribute('aria-label', language === 'en' ? 'Switch to Spanish' : 'Cambiar a inglés');
-    }
-
-    document.querySelectorAll('.nav-links a').forEach(link => {
-      link.setAttribute('aria-label', link.textContent.trim());
-    });
-  }
-
-  document.querySelectorAll('[aria-label], [title]').forEach(element => {
-    ['aria-label', 'title'].forEach(attribute => {
-      const value = element.getAttribute(attribute);
-      if (value) element.setAttribute(attribute, localizedText(value));
-    });
-  });
-
-  const languageToggle = document.getElementById('language-toggle');
-  languageToggle?.addEventListener('click', () => {
-    currentLanguage = currentLanguage === 'es' ? 'en' : 'es';
-    localStorage.setItem('portfolioLanguage', currentLanguage);
-    translatePage(currentLanguage);
-  });
-
-  window.refreshPortfolioLanguage = () => translatePage(currentLanguage);
-  translatePage(currentLanguage);
+if("IntersectionObserver" in window){vio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)play(e.target);else e.target.pause()})},{threshold:.2});vids.forEach(function(v){vio.observe(v)})}
+else vids.forEach(play)}
+/* Toma los videos de los proyectos cargados en el panel de administración (Firebase) */
+window.fillMural=function(projects){
+var list=(projects||[]).filter(function(p){return p&&p.video}).sort(function(a,b){return (a.position??1e9)-(b.position??1e9)}).map(function(p){return{src:p.video,poster:p.image||"",link:p.link||""}});
+if(JSON.stringify(list)===JSON.stringify(auto))return;
+auto=list;render()};
+render();
+})();
+
+var rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+var kin=$("kin"),wrap=$("wrap"),big=$("big"),cv=$("cv"),g=cv.getContext("2d"),oc=document.createElement("canvas"),o=oc.getContext("2d"),bc=[].slice.call(big.querySelectorAll(".c")),dpr=Math.min(2,devicePixelRatio||1),KW=0,KH=0;
+var P=[],LIFE=1700,lx=-99,ly=-99,cur=null,inside=false,brk=true,real=false,act=performance.now(),vis=true;
+function nz(){var a=[];for(var i=0;i<44;i++)a.push(.88+Math.random()*.24);return a}
+var S=[],nd=0,lt=performance.now(),SC=.5,mc=document.createElement("canvas"),m=mc.getContext("2d",{willReadFrequently:true}),rc=document.createElement("canvas"),rg=rc.getContext("2d"),hx=0,hy=0,hv=false,hr=0,lpx=-99,lpy=-99;
+function mres(){mc.width=rc.width=Math.max(8,Math.ceil(KW*SC));mc.height=rc.height=Math.max(8,Math.ceil(KH*SC))}
+bc.forEach(function(c,i){c.style.animationDelay=i*70+"ms"});
+var CH=[[0,"#f2f2f8"],[.2,"#a9b0cc"],[.38,"#ffffff"],[.55,"#8b5cff"],[.7,"#d8d0ff"],[.85,"#7a7f9c"],[1,"#e6e6f2"]],
+ST=[[0,"rgba(120,70,255,.55)"],[.15,"rgba(255,255,255,0)"],[.3,"rgba(200,190,255,.6)"],[.45,"rgba(60,60,90,.35)"],[.6,"rgba(255,255,255,.7)"],[.75,"rgba(130,80,255,.5)"],[.9,"rgba(220,220,235,.3)"],[1,"rgba(120,70,255,.5)"]];
+function build(){KW=kin.clientWidth;KH=kin.clientHeight;mres();[cv,oc].forEach(function(c){c.width=KW*dpr;c.height=KH*dpr});g.setTransform(dpr,0,0,dpr,0,0);o.setTransform(dpr,0,0,dpr,0,0);
+var fs=parseFloat(getComputedStyle(big).fontSize);o.font="700 "+fs+"px \"Schibsted Grotesk\",system-ui,sans-serif";o.textBaseline="alphabetic";o.textAlign="left";o.lineJoin="round";
+bc.forEach(function(c){var x=wrap.offsetLeft+c.offsetLeft,t=wrap.offsetTop+c.offsetTop,ch=c.textContent,m=o.measureText(ch),asc=m.fontBoundingBoxAscent||fs*.95,des=m.fontBoundingBoxDescent||fs*.25,y=t+(fs-asc-des)/2+asc,w=Math.max(m.width,fs*.4);
+o.globalCompositeOperation="source-over";var gd=o.createLinearGradient(0,y-fs*.75,0,y);CH.forEach(function(q){gd.addColorStop(q[0],q[1])});o.fillStyle=gd;o.fillText(ch,x,y);
+o.globalCompositeOperation="source-atop";var sg=o.createLinearGradient(x,0,x+w,0);ST.forEach(function(q){sg.addColorStop(q[0],q[1])});o.fillStyle=sg;o.fillRect(x-4,y-fs,w+8,fs*1.3);
+o.globalCompositeOperation="destination-over";o.lineWidth=fs*.07;o.strokeStyle="#1d1a33";o.strokeText(ch,x,y);
+if(ch!=="Ñ"&&ch!=="ñ"){o.globalCompositeOperation="source-over";o.lineWidth=fs*.012;o.strokeStyle="rgba(255,255,255,.75)";o.strokeText(ch,x-fs*.01,y-fs*.01)}})}
+build();if(document.fonts&&document.fonts.load)document.fonts.load("700 100px \"Schibsted Grotesk\"").then(build);
+var rt;addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(build,150)});
+new IntersectionObserver(function(e){vis=e[0].isIntersecting}).observe(kin);
+function feed(x,y){cur={x:x,y:y};inside=true}
+function onMove(e){var r=kin.getBoundingClientRect();real=true;act=performance.now();feed(e.clientX-r.left,e.clientY-r.top)}
+kin.addEventListener("pointermove",onMove);kin.addEventListener("pointerdown",onMove);
+kin.addEventListener("pointerleave",function(){real=false;act=performance.now();inside=false});
+function spawn(x,y,Rq){S.push({x:x+(Math.random()-.5)*Rq*.9,y:y+Rq*.45,t:performance.now(),len:Rq*(1.2+Math.random()*1.3),r:Rq*(.14+Math.random()*.08)});if(S.length>14)S.shift()}
+function ball(x,y,r){var X=x*SC,Y=y*SC,q=Math.max(.5,r*SC*2),gd=m.createRadialGradient(X,Y,0,X,Y,q);gd.addColorStop(0,"rgba(255,255,255,1)");gd.addColorStop(1,"rgba(255,255,255,0)");m.fillStyle=gd;m.fillRect(X-q,Y-q,q*2,q*2)}
+function ss(a,b,x){var u=(x-a)/(b-a);u=u<0?0:u>1?1:u;return u*u*(3-2*u)}
+(function L(t){if(!vis){requestAnimationFrame(L);return}var now=performance.now(),dt=Math.min(40,now-lt);lt=now;
+if(!real&&!rm&&now-act>2500){inside=true;feed(KW*(.5+.3*Math.sin(t/1200)),KH*(.5+.12*Math.sin(t/800+1)))}
+if(inside&&cur){if(!hv){hx=cur.x;hy=cur.y;hv=true}else{hx+=(cur.x-hx)*.28;hy+=(cur.y-hy)*.28}
+if(Math.hypot(hx-lpx,hy-lpy)>9){P.push({x:hx,y:hy,t:now});if(P.length>120)P.shift();lpx=hx;lpy=hy;
+var Rq=Math.max(50,parseFloat(getComputedStyle(big).fontSize)*.26);
+if(Math.random()<.14)spawn(hx,hy,Rq)}}
+if(!inside)hv=false;
+hr+=((inside?1:0)-hr)*.14;
+if(inside&&hr>.9&&now>nd){nd=now+260+Math.random()*240;spawn(hx,hy,Math.max(50,parseFloat(getComputedStyle(big).fontSize)*.26))}
+P=P.filter(function(p){return now-p.t<LIFE});
+g.clearRect(0,0,KW,KH);
+if(P.length||hr>.03||S.length){var Rb=Math.max(50,parseFloat(getComputedStyle(big).fontSize)*.26);
+m.globalCompositeOperation="source-over";m.clearRect(0,0,mc.width,mc.height);m.globalCompositeOperation="lighter";
+P.forEach(function(p,i){var f=Math.pow(Math.max(0,1-(now-p.t)/LIFE),.8);ball(p.x,p.y+Math.pow((now-p.t)/LIFE,2)*16,Rb*.85*f)});
+if(hv&&hr>.03)ball(hx,hy,Rb*hr);
+S=S.filter(function(q){return now-q.t<1700});S.forEach(function(q){var age=now-q.t,f=Math.pow(1-age/1700,.7),len=q.len*(1-Math.exp(-age/450)),n=Math.max(1,Math.ceil(len/(q.r*.7)));for(var k=0;k<=n;k++)ball(q.x,q.y+len*k/n,q.r*(.55-.22*k/n)*(.35+.65*f));ball(q.x,q.y+len,q.r*1.1*(.35+.65*f))});
+m.globalCompositeOperation="source-over";
+var im=m.getImageData(0,0,mc.width,mc.height),d=im.data,ri=rg.createImageData(mc.width,mc.height),rd=ri.data;
+for(var i=3;i<d.length;i+=4){var a=d[i]/255;d[i]=ss(.46,.54,a)*255;rd[i-3]=rd[i-2]=rd[i-1]=255;rd[i]=ss(.5,.56,a)*(1-ss(.6,.7,a))*200}
+m.putImageData(im,0,0);rg.putImageData(ri,0,0);
+var dk=document.documentElement.getAttribute("data-theme")==="dark",bg=g.createLinearGradient(0,0,KW,KH);
+if(dk){bg.addColorStop(0,"#ece8ff");bg.addColorStop(.5,"#c7b9ff");bg.addColorStop(1,"#ffd6f0")}else{bg.addColorStop(0,"#140a33");bg.addColorStop(.5,"#3d22b8");bg.addColorStop(1,"#a24bd6")}
+g.fillStyle=bg;g.fillRect(0,0,KW,KH);g.drawImage(oc,0,0,KW,KH);
+g.globalCompositeOperation="destination-in";g.drawImage(mc,0,0,KW,KH);
+g.globalCompositeOperation="source-over";g.drawImage(rc,0,0,KW,KH)}
+requestAnimationFrame(L)})(0);
+var links=[].slice.call(document.querySelectorAll(".links a")),navTargets=links.map(function(link){return {link:link,target:document.querySelector(link.getAttribute("href"))}}).filter(function(item){return item.target}),pendingNavTarget=null;
+function setActiveNav(active){links.forEach(function(link){var isActive=active&&link===active.link;link.classList.toggle("on",isActive);if(isActive)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current")})}
+function updateActiveNav(){var threshold=document.querySelector("header").getBoundingClientRect().bottom+8,active=navTargets[0];if(pendingNavTarget){var targetBox=pendingNavTarget.target.getBoundingClientRect(),atBottom=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2;if(targetBox.top<=threshold+2||atBottom){active=pendingNavTarget;pendingNavTarget=null}else active=pendingNavTarget}else navTargets.forEach(function(item){if(item.target.getBoundingClientRect().top<=threshold)active=item});setActiveNav(active)}
+navTargets.forEach(function(item){item.link.addEventListener("click",function(event){event.preventDefault();pendingNavTarget=item;setActiveNav(item);history.pushState(null,"",item.link.getAttribute("href"));item.target.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});updateActiveNav()})});
+var navUpdatePending=false;window.addEventListener("scroll",function(){if(!navUpdatePending){navUpdatePending=true;requestAnimationFrame(function(){updateActiveNav();navUpdatePending=false})}},{passive:true});window.addEventListener("wheel",function(){pendingNavTarget=null},{passive:true});window.addEventListener("touchstart",function(){pendingNavTarget=null},{passive:true});window.addEventListener("resize",updateActiveNav);window.addEventListener("popstate",function(){var target=document.querySelector(location.hash);pendingNavTarget=navTargets.find(function(item){return item.target===target})||null;if(target)target.scrollIntoView({behavior:"smooth",block:"start"});updateActiveNav()});updateActiveNav();
+
+var contactForm=$("f"),contactStatus=$("ok"),contactSubmit=contactForm.querySelector('button[type="submit"]');
+contactForm.onsubmit=async function(ev){ev.preventDefault();var c=$("e").value.trim();
+contactStatus.classList.remove("error");
+if(!c){contactStatus.textContent="Ingresá tu email o usuario para poder responderte.";return}
+var submitLabel=contactSubmit.textContent;contactSubmit.disabled=true;contactSubmit.textContent="Enviando…";contactStatus.textContent="";
+try{
+var response=await fetch(contactForm.action,{method:"POST",body:new FormData(contactForm)}),result=await response.json();
+if(!response.ok||!result.success){console.error("Web3Forms no pudo enviar la consulta.",result);contactStatus.classList.add("error");contactStatus.textContent="No se pudo enviar el mensaje. Intentá nuevamente en unos minutos.";return}
+contactForm.reset();contactStatus.textContent="¡Muchas gracias! Tu mensaje se envió correctamente. Te responderé a la brevedad.";
+}catch(error){console.error("Ocurrió un error al enviar la consulta.",error);contactStatus.classList.add("error");contactStatus.textContent="No se pudo enviar el mensaje. Revisá tu conexión e intentá nuevamente."}
+finally{contactSubmit.disabled=false;contactSubmit.textContent=submitLabel}};

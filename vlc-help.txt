@@ -1,0 +1,556 @@
+﻿Uso: vlc [opciones] [emisión] ...
+Puede indicar múltiples emisiones en la línea de comandos.
+Se añadirán a la lista de reproducción.
+El primer objeto indicado se reproducirá primero.
+
+Estilos de opciones:
+  --option  Una opción global para establecer la duración del programa.
+   -option  Una única letra de una --option global.
+   :option  Una opción que solo se aplica a la emisión que la precede
+            y que anula opciones previas.
+
+Sintaxis MRL de emisiones:
+  [[acceso][/demux]://]URL[@[título][:capítulo][-[título][:capítulo]]]
+  [:opción=valor ...]
+
+  Muchas de las --options globales pueden usarse también como :opciones específicas MRL.
+  Se pueden especificar múltiples parejas de :opción=valor.
+
+Sintaxis URL:
+  file://nombre/archivo           archivo multimedia simple
+  http://ip[:puerto]/archivo         URL HTTP
+  ftp://ip[:puerto]/archivo          URL FTP
+  mms://ip[:puerto]/archivo          URL MMS
+  screen://                        Captura de pantalla
+  dvd://[dispositivo]                 Dispositivo DVD
+  vcd://[dispositivo]                Dispositivo VCD
+  [cdda://][dispositivo]               Dispositivo de CD de audio
+  udp://[[<dir. origen>]@[<direccion>][:<puerto>]]
+                                   Emisión UDP enviada por servidor de emisión
+  vlc://pause:<segundos>           Objeto especial para pausar la lista de reproducción cierto tiempo
+  vlc:quit                         Objeto especial para salir de VLC
+
+
+ Filtro de visualizador (visual)
+   General:
+      --effect-list=<cadena>     Lista de efectos
+      --effect-width=<entero>    Anchura del vídeo
+      --effect-height=<entero>   Altura del vídeo
+      --effect-fft-window={none,hann,flattop,blackmanharris,kaiser} 
+                                 Ventana FFT
+      --effect-kaiser-param=<flotante> 
+                                 Parámetro de ventana «Kaiser»
+   Espectrómetro:
+      --visual-80-bands, --no-visual-80-bands 
+                                 Mostrar 80 bandas en lugar de 20
+                                  (habilitado por defecto)
+      --visual-peaks, --no-visual-peaks 
+                                 Dibujar picos en el analizador
+                                  (habilitado por defecto)
+   Espectrómetro:
+      --spect-show-original, --no-spect-show-original 
+                                 Habilitar espectro gráfico original
+                                  (deshabilitado por defecto)
+      --spect-show-base, --no-spect-show-base 
+                                 Dibujar la base de los grupos
+                                  (habilitado por defecto)
+      --spect-radius=<entero>    Radio de píxel base
+      --spect-sections=<entero [1 .. 2147483647]> 
+                                 Secciones espectrales
+      --spect-color=<entero>     Color plano-V
+      --spect-show-bands, --no-spect-show-bands 
+                                 Dibujar bandas en el espectrómetro
+                                  (habilitado por defecto)
+      --spect-80-bands, --no-spect-80-bands 
+                                 Mostrar 80 bandas en lugar de 20
+                                  (habilitado por defecto)
+      --spect-separ=<entero>     Número de píxeles vacíos entre bandas.
+      --spect-amp=<entero>       Amplificación
+      --spect-show-peaks, --no-spect-show-peaks 
+                                 Dibujar picos en el analizador
+                                  (habilitado por defecto)
+      --spect-peak-width=<entero> 
+                                 Anchura extra de pico
+      --spect-peak-height=<entero> 
+                                 Altura del pico
+
+ Efecto libprojectM (projectm)
+      --projectm-preset-path=<cadena> 
+                                 Ruta predeterminada de projectM
+      --projectm-title-font=<cadena> 
+                                 Fuente del título
+      --projectm-menu-font=<cadena> 
+                                 Fuente del menú
+      --projectm-width=<entero>  Anchura del vídeo
+      --projectm-height=<entero> Altura del vídeo
+      --projectm-meshx=<entero>  Anchura de la malla
+      --projectm-meshy=<entero>  Altura de la malla
+      --projectm-texture-size=<entero> 
+                                 Tamaño de la textura
+
+ Efecto Goom (goom)
+      --goom-width=<entero>      Anchura de visualización Goom
+      --goom-height=<entero>     Altura de visualización Goom
+      --goom-speed=<entero [1 .. 10]> 
+                                 Velocidad de animación Goom
+
+ Visualización de espectro 3D OpenGL (glspectrum)
+      --glspectrum-width=<entero> 
+                                 Anchura del vídeo
+      --glspectrum-height=<entero> 
+                                 Altura del vídeo
+
+ Filtro de vídeo de pared (wall)
+      --wall-cols=<entero [1 .. 15]> 
+                                 Número de columnas
+      --wall-rows=<entero [1 .. 15]> 
+                                 Número de filas
+      --wall-active=<cadena>     Ventanas activas
+      --wall-element-aspect=<cadena> 
+                                 Proporción de elemento
+
+ Panoramix: pared con filtro de vídeo superpuesto (panoramix)
+ Dividir el vídeo en múltiples ventanas para mostrar en un muro de pantallas
+      --panoramix-cols=<entero [-1 .. 15]> 
+                                 Número de columnas
+      --panoramix-rows=<entero [-1 .. 15]> 
+                                 Número de filas
+      --panoramix-bz-length=<entero [0 .. 100]> 
+                                 longitud del área superpuesta (en %)
+      --panoramix-bz-height=<entero [0 .. 100]> 
+                                 altura del área superpuesta (en %)
+      --panoramix-attenuate, --no-panoramix-attenuate 
+                                 Atenuación
+                                  (habilitado por defecto)
+      --panoramix-bz-begin=<entero [0 .. 100]> 
+                                 Atenuación, comienzo (en %)
+      --panoramix-bz-middle=<entero [0 .. 100]> 
+                                 Atenuación, medio (en %)
+      --panoramix-bz-end=<entero [0 .. 100]> 
+                                 Atenuación, fin (en %)
+      --panoramix-bz-middle-pos=<entero [1 .. 99]> 
+                                 posición media (en %)
+      --panoramix-bz-gamma-red=<flotante [0.000000 .. 5.000000]> 
+                                 Corrección Gamma (Rojo)
+      --panoramix-bz-gamma-green=<flotante [0.000000 .. 5.000000]> 
+                                 Corrección Gamma (Verde)
+      --panoramix-bz-gamma-blue=<flotante [0.000000 .. 5.000000]> 
+                                 Corrección Gamma (Azul)
+      --panoramix-bz-blackcrush-red=<entero [0 .. 255]> 
+                                 Black Crush para Rojo
+      --panoramix-bz-blackcrush-green=<entero [0 .. 255]> 
+                                 Black Crush para Verde
+      --panoramix-bz-blackcrush-blue=<entero [0 .. 255]> 
+                                 Black Crush para Azul
+      --panoramix-bz-whitecrush-red=<entero [0 .. 255]> 
+                                 White Crush para Rojo
+      --panoramix-bz-whitecrush-green=<entero [0 .. 255]> 
+                                 White Crush para Verde
+      --panoramix-bz-whitecrush-blue=<entero [0 .. 255]> 
+                                 White Crush para Azul
+      --panoramix-bz-blacklevel-red=<entero [0 .. 255]> 
+                                 Nivel de negro para rojo
+      --panoramix-bz-blacklevel-green=<entero [0 .. 255]> 
+                                 Nivel de negro para verde
+      --panoramix-bz-blacklevel-blue=<entero [0 .. 255]> 
+                                 Nivel de negro para azul
+      --panoramix-bz-whitelevel-red=<entero [0 .. 255]> 
+                                 Nivel de blanco para rojo
+      --panoramix-bz-whitelevel-green=<entero [0 .. 255]> 
+                                 Nivel de blanco para verde
+      --panoramix-bz-whitelevel-blue=<entero [0 .. 255]> 
+                                 Nivel de blanco para azul
+      --panoramix-active=<cadena> 
+                                 Ventanas activas
+
+ Filtro de vídeo para clonar (clone)
+ Duplicar el vídeo a múltiples ventanas y/o módulos de salida de vídeo
+      --clone-count=<entero>     Número de clones
+      --clone-vout-list=<cadena> Módulos de salida de vídeo
+
+ Salida de vídeo YUV (yuv)
+      --yuv-file=<cadena>        dispositivo, fifo o nombre de archivo
+      --yuv-chroma=<cadena>      Croma usado
+      --yuv-yuv4mpeg2, --no-yuv-yuv4mpeg2 
+                                 Añadir una cabecera YUV4MPEG2
+                                  (deshabilitado por defecto)
+
+ Salida de vídeo OpenGL para OpenGL (wgl)
+      --gpu-affinity=<entero>    Afinidad GPU
+
+ Salida de memoria de vídeo (vmem)
+      --vmem-width=<entero>      Anchura
+      --vmem-height=<entero>     Altura
+      --vmem-pitch=<entero>      Tono
+      --vmem-chroma=<cadena>     Cromático
+
+ Salida de vídeo simulada (vdummy)
+      --dummy-chroma=<cadena>    Formato cromático de imagen simulada
+
+ Salida de vídeo OpenGL (gl)
+      --gl={any,wgl,none}        Extensión OpenGL
+      --glconv={any,glinterop_dxva2,none} 
+                                 Open GL/GLES hardware converter
+   Colorspace conversion:
+      --rendering-intent={0 (Perceptual), 1 (Relative colorimetric), 2 (Absolute colorimetric), 3 (Saturación)} 
+                                 Rendering intent for color conversion
+      --target-prim={0 (Unknown primaries), 1 (ITU-R Rec. BT.601 (525-line = NTSC, SMPTE-C)), 2 (ITU-R Rec. BT.601 (625-line = PAL, SECAM)), 3 (ITU-R Rec. BT.709 (HD), also sRGB), 4 (ITU-R Rec. BT.470 M), 5 (ITU-R Rec. BT.2020 (UltraHD)), 6 (Apple RGB), 7 (Adobe RGB (1998)), 8 (ProPhoto RGB (ROMM)), 9 (CIE 1931 RGB primaries), 10 (DCI-P3 (Digital Cinema)), 11 (Panasonic V-Gamut (VARICAM)), 12 (Sony S-Gamut)} 
+                                 Display primaries
+      --target-trc={0 (Unknown gamma), 1 (ITU-R Rec. BT.1886 (CRT emulation + OOTF)), 2 (IEC 61966-2-4 sRGB (CRT emulation)), 3 (Linear light content), 4 (Pure power gamma 1.8), 5 (Pure power gamma 2.2), 6 (Pure power gamma 2.8), 7 (ProPhoto RGB (ROMM)), 8 (ITU-R BT.2100 PQ (perceptual quantizer), aka SMPTE ST2048), 9 (ITU-R BT.2100 HLG (hybrid log-gamma), aka ARIB STD-B67), 10 (Panasonic V-Log (VARICAM)), 11 (Sony S-Log1), 12 (Sony S-Log2)} 
+                                 Display gamma / transfer function
+   Tone mapping:
+      --tone-mapping={3 (Hable (filmic mapping, recommended)), 1 (Mobius (linear + knee)), 2 (Reinhard (simple non-linear)), 4 (Gamma-Power law), 5 (Linear stretch (peak to peak)), 0 (Hard clip out-of-gamut)} 
+                                 Tone-mapping algorithm
+      --tone-mapping-param=<flotante> 
+                                 Tone-mapping parameter
+      --tone-mapping-warn, --no-tone-mapping-warn 
+                                 Highlight clipped pixels
+                                  (deshabilitado por defecto)
+   Dithering:
+      --dither-algo={-1 (Deshabilitado), 0 (Blue noise), 3 (White noise), 1 (Bayer matrix (ordered dither))} 
+                                 Dithering algorithm
+      --dither-depth=<entero [0 .. 16]> 
+                                 Dither depth override (0 = framebuffer depth)
+      --tone-mapping-desat=<flotante> 
+                                 Tone-mapping desaturation coefficient
+
+ Salida de vídeo OpenGL para Windows (glwin32)
+      --glconv={any,glinterop_dxva2,none} 
+                                 Open GL/GLES hardware converter
+   Colorspace conversion:
+      --rendering-intent={0 (Perceptual), 1 (Relative colorimetric), 2 (Absolute colorimetric), 3 (Saturación)} 
+                                 Rendering intent for color conversion
+      --target-prim={0 (Unknown primaries), 1 (ITU-R Rec. BT.601 (525-line = NTSC, SMPTE-C)), 2 (ITU-R Rec. BT.601 (625-line = PAL, SECAM)), 3 (ITU-R Rec. BT.709 (HD), also sRGB), 4 (ITU-R Rec. BT.470 M), 5 (ITU-R Rec. BT.2020 (UltraHD)), 6 (Apple RGB), 7 (Adobe RGB (1998)), 8 (ProPhoto RGB (ROMM)), 9 (CIE 1931 RGB primaries), 10 (DCI-P3 (Digital Cinema)), 11 (Panasonic V-Gamut (VARICAM)), 12 (Sony S-Gamut)} 
+                                 Display primaries
+      --target-trc={0 (Unknown gamma), 1 (ITU-R Rec. BT.1886 (CRT emulation + OOTF)), 2 (IEC 61966-2-4 sRGB (CRT emulation)), 3 (Linear light content), 4 (Pure power gamma 1.8), 5 (Pure power gamma 2.2), 6 (Pure power gamma 2.8), 7 (ProPhoto RGB (ROMM)), 8 (ITU-R BT.2100 PQ (perceptual quantizer), aka SMPTE ST2048), 9 (ITU-R BT.2100 HLG (hybrid log-gamma), aka ARIB STD-B67), 10 (Panasonic V-Log (VARICAM)), 11 (Sony S-Log1), 12 (Sony S-Log2)} 
+                                 Display gamma / transfer function
+   Tone mapping:
+      --tone-mapping={3 (Hable (filmic mapping, recommended)), 1 (Mobius (linear + knee)), 2 (Reinhard (simple non-linear)), 4 (Gamma-Power law), 5 (Linear stretch (peak to peak)), 0 (Hard clip out-of-gamut)} 
+                                 Tone-mapping algorithm
+      --tone-mapping-param=<flotante> 
+                                 Tone-mapping parameter
+      --tone-mapping-warn, --no-tone-mapping-warn 
+                                 Highlight clipped pixels
+                                  (deshabilitado por defecto)
+   Dithering:
+      --dither-algo={-1 (Deshabilitado), 0 (Blue noise), 3 (White noise), 1 (Bayer matrix (ordered dither))} 
+                                 Dithering algorithm
+      --dither-depth=<entero [0 .. 16]> 
+                                 Dither depth override (0 = framebuffer depth)
+      --tone-mapping-desat=<flotante> 
+                                 Tone-mapping desaturation coefficient
+
+ Flaschen-Taschen video output (flaschen)
+      --flaschen-display=<cadena> 
+                                 Flaschen-Taschen display address
+      --flaschen-width=<entero>  Anchura
+      --flaschen-height=<entero> Altura
+
+ Ventana de vídeo embebida (drawable)
+      --drawable-hwnd=<entero>   Manejador de ventana (HWND)
+
+ Salida de vídeo DirectX (DirectDraw) (directdraw)
+ Salida de vídeo recomendada para Windows XP. Incompatible con la interfaz Aero de Windows Vista
+      --directx-hw-yuv, --no-directx-hw-yuv 
+                                 Usar conversiones hardware YUV->RGB
+                                  (habilitado por defecto)
+      --directx-overlay, --no-directx-overlay 
+                                 Transparencia de salida de vídeo
+                                  (habilitado por defecto)
+      --directx-use-sysmem, --no-directx-use-sysmem 
+                                 Usar buffers de vídeo en memoria de sistema
+                                  (deshabilitado por defecto)
+      --directx-3buffering, --no-directx-3buffering 
+                                 Usar buffering triple para cubiertas
+                                  (habilitado por defecto)
+      --directx-device={,display,\\.\DISPLAY1} 
+                                 Nombre de dispositivo monitor deseado
+
+ Salida de vídeo Direct3D9 (direct3d9)
+ Salida de vídeo recomendada para Windows Vista y versiones posteriores
+      --direct3d9-hw-blending, --no-direct3d9-hw-blending 
+                                 Usar soporte de hardware de difuminación.
+                                  (habilitado por defecto)
+      --direct3d9-shader={Disabled,Invert,Grayscale,Convert601to709,GammaCorrection18,GammaCorrection22,GammaCorrectionBT709,WidenColorSpace,HLSL File} 
+                                 Sombreador de píxel
+      --direct3d9-shader-file=<cadena> 
+                                 Ruta al archivo HLSL
+
+ Salida de vídeo Direct3D11 (direct3d11)
+ Salida de vídeo recomendada para Windows 8 y versiones posteriores
+      --direct3d11-hw-blending, --no-direct3d11-hw-blending 
+                                 Usar soporte de hardware de difuminación.
+                                  (habilitado por defecto)
+      --winrt-d3dcontext=<entero> 
+                                 
+      --winrt-swapchain=<entero> 
+      --d3d11-upscale-mode={linear,point,processor,super} 
+                                 Video Upscaling Mode
+      --d3d11-hdr-mode={auto,never,always,generate} 
+                                 HDR Output Mode
+
+ Filtro de transformación de vídeo (transform)
+ Rotar o invertir la imagen
+      --transform-type={90,180,270,hflip,vflip,transpose,antitranspose} 
+                                 Tipo de transformación
+
+ Filtro de vídeo definido (sharpen)
+ Aumentar contraste entre contornos
+      --sharpen-sigma=<flotante [0.000000 .. 2.000000]> 
+                                 Fuerza de nitidez (0-2)
+
+ Filtro de vídeo de sepia (sepia)
+ Proporciona al vídeo un tono más cálido aplicando efecto sepia.
+      --sepia-intensity=<entero [0 .. 255]> 
+                                 Intensidad sepia
+
+ Filtro de vídeo de escena (scene)
+ Enviar su vídeo a archivos de imagen
+      --scene-format=<cadena>    Formato de imagen
+      --scene-width=<entero>     Ancho de imagen
+      --scene-height=<entero>    Altura de imagen
+      --scene-prefix=<cadena>    Prefijo del nombre de archivo
+      --scene-path=<cadena>      Prefijo de ruta de carpeta
+      --scene-replace, --no-scene-replace 
+                                 Siempre escribir al mismo archivo
+                                  (deshabilitado por defecto)
+      --scene-ratio=<entero [1 .. 2147483647]> 
+                                 Tasa de grabación
+
+ Rotar filtro de vídeo (rotate)
+      --rotate-angle=<flotante>  Ángulo en grados
+      --rotate-use-motion, --no-rotate-use-motion 
+                                 Usar sensores de movimiento
+                                  (deshabilitado por defecto)
+
+ Filtro de vídeo de juego rompecabezas interactivo (puzzle)
+      --puzzle-rows=<entero [2 .. 42]> 
+                                 Número de filas del rompecabezas
+      --puzzle-cols=<entero [2 .. 42]> 
+                                 Número de columnas del rompecabezas
+      --puzzle-border=<entero [0 .. 40]> 
+                                 Borde
+      --puzzle-preview, --no-puzzle-preview 
+                                 Vista previa pequeña
+                                  (deshabilitado por defecto)
+      --puzzle-preview-size=<entero [0 .. 100]> 
+                                 Tamaño de vista previa pequeña
+      --puzzle-shape-size=<entero [0 .. 100]> 
+                                 Tamaño de la forma del borde de la pieza
+      --puzzle-auto-shuffle=<entero [0 .. 30000]> 
+                                 Autobarajado
+      --puzzle-auto-solve=<entero [0 .. 30000]> 
+                                 Autocorregir
+      --puzzle-rotation={0 (0), 1 (0/180), 2 (0/90/180/270), 3 (0/90/180/270/espejo)} 
+                                 Rotación
+      --puzzle-mode={0 (serrar puzzle), 1 (deslizante puzzle), 2 (intercambiar puzzle), 3 (canjear puzzle)} 
+                                 Modo juego
+
+ Filtro post-proceso de vídeo (postproc)
+      --postproc-q=<entero [0 .. 6]> 
+                                 Calidad de post-proceso
+      --postproc-name=<cadena>   cadenas de filtro post-proceso de FFmpeg
+
+ Filtro de vídeo posterizar (posterize)
+ Posterizacion de video mediante la reducción del numero de colores
+      --posterize-level=<entero [2 .. 256]> 
+                                 Nivel de posterización
+
+ Filtro de movimiento borroso (motionblur)
+      --blur-factor=<entero [1 .. 127]> 
+                                 Factor borroso (1-127)
+
+ Filtro de vídeo de espejo (mirror)
+ Divide el vídeo en dos partes iguales, como en un espejo
+      --mirror-split={0 (Vertical), 1 (Horizontal)} 
+                                 Espejar orientación
+      --mirror-direction={0 (Izquierda a derecha/Arriba a abajo), 1 (Derecha a izquierda/Abajo a arriba)} 
+                                 Dirección
+
+ Filtro reductor de rudio de alta calidad 3D  (hqdn3d)
+      --hqdn3d-luma-spat=<flotante [0.000000 .. 254.000000]> 
+                                 Intensidad espacial de luma (0-254)
+      --hqdn3d-chroma-spat=<flotante [0.000000 .. 254.000000]> 
+                                 Intensidad de chroma espacial (0-254)
+      --hqdn3d-luma-temp=<flotante [0.000000 .. 254.000000]> 
+                                 Intensidad de luma temporal (0-254)
+      --hqdn3d-chroma-temp=<flotante [0.000000 .. 254.000000]> 
+                                 Intensidad de chroma temporal (0-254)
+
+ Filtro de vídeo grano (grain)
+ Añade ruido gaussiano filtrado
+      --grain-variance=<flotante [0.000000 .. 10.000000]> 
+                                 Diferencia
+      --grain-period-min=<entero [1 .. 64]> 
+                                 Perido mínimo
+      --grain-period-max=<entero [1 .. 64]> 
+                                 Periodo máximo
+
+ Filtro de vídeo gradiente (gradient)
+ Aplicar gradiente de color o efecto de deteción de bordes
+      --gradient-mode={gradient,edge,hough} 
+                                 Modo de distorsión
+      --gradient-type=<entero [0 .. 1]> 
+                                 Tipo de imagen gradiente
+      --gradient-cartoon, --no-gradient-cartoon 
+                                 Aplicar efecto dibujos animados
+                                  (habilitado por defecto)
+
+ Filtro de vídeo Gradfun (gradfun)
+ Algoritmo de desbandado
+      --gradfun-radius=<entero [4 .. 32]> 
+                                 Radio
+      --gradfun-strength=<flotante [0.510000 .. 255.000000]> 
+                                 Fuerza
+
+ Filtro de vídeo borroso Gausiano (gaussianblur)
+ Añadir un efecto de distorsión
+      --gaussianblur-sigma=<flotante [0.010000 .. 4096.000000]> 
+                                 Desviación std Gausiana
+
+ Filtro de conversión de vídeo FPS (fps)
+      --fps-fps=<cadena>         Tasa de fotogramas
+
+ Extraer filtro de componente RGB de vídeo (extract)
+      --extract-component={16711680 (Rojo), 65280 (Verde), 255 (Azul)} 
+                                 Componente RGB a extraer
+
+ Filtro de borrado de vídeo (erase)
+ Eliminar zonas del vídeo usando una imagen como máscara
+      --erase-mask=<cadena>      Máscara de imagen
+      --erase-x=<entero>         Coodenada X
+      --erase-y=<entero>         Coodenada Y
+
+ Filtro de vídeo para desentrelazar (deinterlace)
+      --sout-deinterlace-mode={discard,blend,mean,bob,linear,x,yadif,yadif2x,phosphor,ivtc} 
+                                 Emitiendo modo de desentrelazado
+      --sout-deinterlace-phosphor-chroma={1 (Última), 2 (AltLine), 3 (Mezclar), 4 (Conversión ascendente)} 
+                                 Chroma en modo fósforo para la entrada 4:2:0
+      --sout-deinterlace-phosphor-dimmer={1 (Desactivar), 2 (Bajo), 3 (Medio), 4 (Alto)} 
+                                 Regulador antiguo de fuerza de campo de
+                                 fósforo
+
+ Filtro de recorte de vídeo (croppadd)
+   Recortar:
+      --croppadd-croptop=<entero [0 .. 2147483647]> 
+                                 Píxeles a recortar arriba
+      --croppadd-cropbottom=<entero [0 .. 2147483647]> 
+                                 Píxeles a recortar abajo
+      --croppadd-cropleft=<entero [0 .. 2147483647]> 
+                                 Píxeles a recortar de la izquierda
+      --croppadd-cropright=<entero [0 .. 2147483647]> 
+                                 Píxeles a recortar de la derecha
+   Rellenar:
+      --croppadd-paddtop=<entero [0 .. 2147483647]> 
+                                 Píxeles a rellenar arriba
+      --croppadd-paddbottom=<entero [0 .. 2147483647]> 
+                                 Píxeles a rellenar abajo
+      --croppadd-paddleft=<entero [0 .. 2147483647]> 
+                                 Píxeles a rellenar a la izquierda
+      --croppadd-paddright=<entero [0 .. 2147483647]> 
+                                 Píxeles a rellenar a la derecha
+
+ Filtro de umbral de color (colorthres)
+ Seleccionar un color en el vídeo
+      --colorthres-color={16711680 (Rojo), 16711935 (Fucsia), 16776960 (Amarillo), 65280 (Lima), 255 (Azul), 65535 (Agua)} 
+                                 Color
+      --colorthres-saturationthres=<entero> 
+                                 Umbral de saturación
+      --colorthres-similaritythres=<entero> 
+                                 Umbral de similitud
+
+ Filtro de vídeo canvas (canvas)
+ Automáticamente redimensiona y rellena un vídeo
+      --canvas-width=<entero [0 .. 2147483647]> 
+                                 Anchura de salida.
+      --canvas-height=<entero [0 .. 2147483647]> 
+                                 Altura de salida.
+      --canvas-aspect=<cadena>   Proporción de imagen de salida
+      --canvas-padd, --no-canvas-padd 
+                                 Vídeo integrado
+                                  (habilitado por defecto)
+
+ Filtro de vídeo pantalla azul (bluescreen)
+ Este efecto, también conocido como «pantalla verde» o «clave cromática» mezcla las «partes azules» de las imágenes en primer plano del mosaico con el fondo (como en las predicciones del tiempo). Puede seleccionar el color «clave» para mezclar (azul de forma predeterminada).
+      --bluescreen-u=<entero [0 .. 255]> 
+                                 Valor U bluescreen
+      --bluescreen-v=<entero [0 .. 255]> 
+                                 Valor V bluescreen
+      --bluescreen-ut=<entero [0 .. 255]> 
+                                 Tolerancia U de pantalla azul
+      --bluescreen-vt=<entero [0 .. 255]> 
+                                 Tolerancia V de pantalla azul
+
+ Filtro de mezclado punto de referencia (blendbench)
+   Pruebas de rendimiento:
+      --blendbench-loops=<entero> 
+                                 Número de hora para mezclar
+      --blendbench-alpha=<entero [0 .. 255]> 
+                                 Alpha de la imagen mezclada
+   Imagen base:
+      --blendbench-base-image=<cadena> 
+                                 Imagen con la que mezclarse
+      --blendbench-base-chroma=<cadena> 
+                                 Cromático para la imagen base
+   Imagen mezcla:
+      --blendbench-blend-image=<cadena> 
+                                 Imagen que será mezclada
+      --blendbench-blend-chroma=<cadena> 
+                                 Cromático para la imagen mezclada
+
+ Filtro del vídeo de bola (ball)
+ Juego de pelota de realidad aumentada
+      --ball-color={red,green,blue,white} 
+                                 Color de bola
+      --ball-speed=<entero [1 .. 15]> 
+                                 Velocidad de bola
+      --ball-size=<entero [5 .. 30]> 
+                                 Tamaño de bola
+      --ball-gradient-threshold=<entero [1 .. 200]> 
+                                 Umbral de gradiente
+      --ball-edge-visible, --no-ball-edge-visible 
+                                 Borde visible
+                                  (habilitado por defecto)
+
+ Filtro de vídeo antiparpadeo (antiflicker)
+      --antiflicker-window-size=<entero [0 .. 100]> 
+                                 Tamaño de ventana
+      --antiflicker-softening-size=<entero [0 .. 31]> 
+                                 Valor de suavizado
+
+ Convertir imagen 3D a un filtro de vídeo de imagen anaglífica (anaglyph)
+      --anaglyph-scheme={red-green,red-blue,red-cyan,trioscopic,magenta-cyan} 
+                                 Esquema de color
+
+ Filtro de vídeo máscara alfa (alphamask)
+ Usar un canal alpha de imagen como máscara de transparencia.
+      --alphamask-mask=<cadena>  Máscara de transparencia
+
+ Filtro de propiedades de imagen (adjust)
+      --contrast=<flotante [0.000000 .. 2.000000]> 
+                                 Contraste de imagen (0-2)
+      --brightness=<flotante [0.000000 .. 2.000000]> 
+                                 Brillo de imagen (0-2)
+      --hue=<flotante [-180.000000 .. 180.000000]> 
+                                 Color de imagen (-180..180)
+      --saturation=<flotante [0.000000 .. 3.000000]> 
+                                 Saturación de imagen (0-3)
+      --gamma=<flotante [0.010000 .. 10.000000]> 
+                                 Gamma de imagen (0-10)
+      --brightness-threshold, --no-brightness-threshold 
+                                 Umbral de brillo
+                                  (deshabilitado por defecto)
+
+ Filtro de escalado de vídeo (swscale)
+      --swscale-mode={0 (Bilineal rápido), 1 (Bilineal), 2 (Bicúbico (buena calidad)), 3 (Experimental), 4 (Vecino mas próximo (mala calidad)), 5 (Área), 6 (Bicúbico luma / croma bilineal), 7 (Gauss), 8 (SincR), 9 (Lanczos), 10 (Spline bicúbico)} 
+                                 Modo de escalado
+
+ Sintetizador de voz para Windows (sapi)
+      --sapi-voice=<entero>      Voice Index
+
+ Generador de fuente Freetype2 (freetype)
+      --freetype-font=<cadena>   Fuente
+      --freetype-monofont=<cadena> 
+                                 Fuente monoespacio
+      --freetype-fontsize=<entero [0 .. 4096]> 
+                                 Tamaño de fuente en píxels
