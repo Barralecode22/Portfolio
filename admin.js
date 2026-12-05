@@ -490,6 +490,10 @@ function renderLeads(leads = []) {
     meta.className = 'lead-admin-meta';
     meta.textContent = formatLeadDate(lead.createdAt);
 
+    const message = document.createElement('p');
+    message.className = 'lead-message';
+    message.textContent = lead.message || 'Sin mensaje';
+
     const actions = document.createElement('div');
     actions.className = 'lead-admin-actions';
     const deleteButton = document.createElement('button');
@@ -506,7 +510,7 @@ function renderLeads(leads = []) {
     });
     actions.appendChild(deleteButton);
 
-    card.append(name, plan, contact, meta, actions);
+    card.append(name, plan, contact, message, meta, actions);
     list.appendChild(card);
   });
 }

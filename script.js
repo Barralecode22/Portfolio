@@ -79,7 +79,7 @@ if(published.length){portfolioProjects=published;cur=0;drawP()}
 }
 try{var localAdminProjects=JSON.parse(localStorage.getItem("portfolioCustomProjects")||"[]");useAdminProjects(localAdminProjects)}catch(error){console.warn("No se pudieron leer los proyectos locales del panel.",error)}
 var portfolioFirebaseConfig={apiKey:"AIzaSyAuGvpVGinoycXN0N52yisDX1WvWYxUygE",authDomain:"portfolio-7d3b4.firebaseapp.com",projectId:"portfolio-7d3b4",storageBucket:"portfolio-7d3b4.firebasestorage.app",messagingSenderId:"478745682924",appId:"1:478745682924:web:02c247756be99f5439d6c9"};
-Promise.all([import("https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js")]).then(function(modules){var app=modules[0].initializeApp(portfolioFirebaseConfig,"portfolio-home"),db=modules[1].getFirestore(app);modules[1].onSnapshot(modules[1].collection(db,"portfolioProjects"),function(snapshot){useAdminProjects(snapshot.docs.map(function(item){return Object.assign({id:item.id},item.data())}))},function(error){console.error("No se pudieron cargar los proyectos publicados desde Firebase.",error)})}).catch(function(error){console.error("No se pudo conectar con Firebase para cargar los proyectos.",error)});
+var portfolioFirestorePromise=Promise.all([import("https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js")]).then(function(modules){var app=modules[0].initializeApp(portfolioFirebaseConfig,"portfolio-home"),db=modules[1].getFirestore(app);modules[1].onSnapshot(modules[1].collection(db,"portfolioProjects"),function(snapshot){useAdminProjects(snapshot.docs.map(function(item){return Object.assign({id:item.id},item.data())}))},function(error){console.error("No se pudieron cargar los proyectos publicados desde Firebase.",error)});return {db:db,firestore:modules[1]}}).catch(function(error){console.error("No se pudo conectar con Firebase para cargar los proyectos.",error);throw error});
 
 var skillsCategories=[["Motion Graphics",["After Effects","Premiere Pro","Cinema 4D","Blender","CapCut","Affinity"]],["Diseño Gráfico",["Photoshop","Illustrator","InDesign","Figma","Canva","Affinity","Branding","Identidad visual","Diseño editorial"]],["Desarrollo Web",["HTML","CSS","JavaScript","React","Node.js","Firebase","GitHub","Vercel","WordPress","Webflow","Framer","Visual Studio Code","Unity"]],["UX / UI",["UX Research","Wireframes","Prototipado","Design Systems","UI Design","Usabilidad","Arquitectura de información","A/B testing","Maze","Google Analytics"]],["IA / Productividad",["ChatGPT","Gemini","Claude","Notion"]]];
 function drawA(o){$("acc").innerHTML=skillsCategories.map(function(s,i){var x=i===o;return '<div class="acc" data-o="'+(x?1:0)+'"><button data-i="'+i+'" aria-expanded="'+x+'">'+s[0]+'<span>'+(x?"Cerrar":"Abrir")+'</span></button><div class="b">'+s[1].map(function(k){return "<i>"+k+"</i>"}).join("")+'</div></div>'}).join("")}
@@ -247,8 +247,20 @@ contactStatus.classList.remove("error");
 if(!c){contactStatus.textContent="Ingresá tu email o usuario para poder responderte.";return}
 var submitLabel=contactSubmit.textContent;contactSubmit.disabled=true;contactSubmit.textContent="Enviando…";contactStatus.textContent="";
 try{
-var response=await fetch(contactForm.action,{method:"POST",body:new FormData(contactForm)}),result=await response.json();
-if(!response.ok||!result.success){console.error("Web3Forms no pudo enviar la consulta.",result);contactStatus.classList.add("error");contactStatus.textContent="No se pudo enviar el mensaje. Intentá nuevamente en unos minutos.";return}
-contactForm.reset();contactStatus.textContent="¡Muchas gracias! Tu mensaje se envió correctamente. Te responderé a la brevedad.";
+var formData=new FormData(contactForm);
+if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c))formData.set("replyto",c);
+var response=await fetch(contactForm.action,{method:"POST",body:formData,headers:{Accept:"application/json"}});
+var result=await response.json().catch(function(){return null});
+if(!response.ok||!result||result.success!==true){console.error("Web3Forms no pudo enviar el email.",{status:response.status,result:result});contactStatus.classList.add("error");contactStatus.textContent="No se pudo enviar el email. Intentá nuevamente en unos minutos.";return}
+var methodName=String(formData.get("contact_method")||"Email").trim().toLowerCase(),methodMap={email:"email",whatsapp:"whatsapp",instagram:"instagram"};
+portfolioFirestorePromise.then(async function(firebase){await firebase.firestore.addDoc(firebase.firestore.collection(firebase.db,"portfolioLeads"),{
+ name:String(formData.get("name")||"").trim(),
+ method:methodMap[methodName]||"email",
+ contact:c,
+ plan:String(formData.get("service")||"").trim(),
+ message:String(formData.get("message")||"").trim(),
+ createdAt:firebase.firestore.serverTimestamp()
+})}).catch(function(error){console.warn("No se pudo guardar la copia de la consulta en Firebase.",error)});
+contactForm.reset();contactStatus.textContent="¡Muchas gracias! Tu mensaje se envió a mi correo. Te responderé a la brevedad.";
 }catch(error){console.error("Ocurrió un error al enviar la consulta.",error);contactStatus.classList.add("error");contactStatus.textContent="No se pudo enviar el mensaje. Revisá tu conexión e intentá nuevamente."}
 finally{contactSubmit.disabled=false;contactSubmit.textContent=submitLabel}};
