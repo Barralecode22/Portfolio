@@ -1,8 +1,21 @@
 var R=document.documentElement,$=function(i){return document.getElementById(i)};
-function setT(t){R.setAttribute("data-theme",t);$("tl").setAttribute("aria-pressed",t==="light");$("td").setAttribute("aria-pressed",t==="dark");document.querySelectorAll(".logo-img").forEach(function(img){img.src=t==="dark"?"assets/logo-positivo.svg":"assets/logo-negativo.svg"});try{localStorage.setItem("bd-theme",t)}catch(e){}}
+function setT(t,savePreference){
+R.setAttribute("data-theme",t);
+$("tl").setAttribute("aria-pressed",t==="light");
+$("td").setAttribute("aria-pressed",t==="dark");
+document.querySelectorAll(".logo-img").forEach(function(img){img.src=t==="dark"?"assets/logo-positivo.svg":"assets/logo-negativo.svg"});
+if(savePreference)try{localStorage.setItem("bd-theme",t)}catch(e){}
+}
+function automaticTheme(){
+var hour=new Date().getHours();
+return hour>=8&&hour<19?"light":"dark";
+}
 var t0=null;try{t0=localStorage.getItem("bd-theme")}catch(e){}
-setT(t0||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
-$("tl").onclick=function(){setT("light")};$("td").onclick=function(){setT("dark")};
+var hasManualTheme=!!t0;
+setT(t0||automaticTheme(),false);
+if(!hasManualTheme)setInterval(function(){setT(automaticTheme(),false)},60000);
+$("tl").onclick=function(){hasManualTheme=true;setT("light",true)};
+$("td").onclick=function(){hasManualTheme=true;setT("dark",true)};
 
 
 var portfolioProjects=[["Órbita","Editorial digital · 2026","#b9bf9c","órbita®","Fuera de órbita.","Una nueva perspectiva sobre el arte de habitar el mundo.","Órbita — Cultura en otra dirección.","Dirección visual, sistema editorial y diseño web para una revista cultural imaginaria.","","","","diseno-web"],
@@ -12,14 +25,14 @@ var cur=0,stackRaf=0,stackBound=false,activeProjectCategory="all";
 function escP(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function projectCopy(value){
 var text=String(value||"").trim();
-if(/^proyecto (?:sin t[ií]tulo|publicado|seleccionado para el portfolio|subido desde el panel de administraci[oó]n)\.?$/i.test(text))return"";
+if(/^(?:sin descripci[oó]n|descripci[oó]n no disponible|proyecto (?:sin t[ií]tulo|publicado(?: desde el panel de administraci[oó]n)?|seleccionado para el portfolio|subido desde el panel de administraci[oó]n))\.?$/i.test(text))return"";
 return text}
 function drawP(){
 var box=$("pstack");if(!box)return;
 var visibleProjects=portfolioProjects.map(function(p,index){return{project:p,index:index}}).filter(function(item){return activeProjectCategory==="all"||item.project[11]===activeProjectCategory});
 var emptyMessage=visibleProjects.length?"":'<p class="project-empty">Todavía no hay proyectos en esta categoría.</p>';
 box.innerHTML=emptyMessage+visibleProjects.map(function(item,i){
-var p=item.project,isLast=item.index===portfolioProjects.length-1,categoryLabel=isLast?"Próximamente":p[1],artCaption=isLast?"Diseño gráfico · UX / UI · Diseño web":p[5],description=isLast?"Tu proyecto puede ser el siguiente":p[7];
+var p=item.project,isLast=item.index===portfolioProjects.length-1,isPlaceholderCard=isLast&&!p[12],categoryLabel=isPlaceholderCard?"Próximamente":p[1],artCaption=isPlaceholderCard?"Diseño gráfico · UX / UI · Diseño web":p[5],description=isPlaceholderCard?"Tu proyecto puede ser el siguiente":projectCopy(p[7]);
 var n=(i+1<10?"0":"")+(i+1),hasM=!!(p[8]||p[9]),link=p[10],media;
 if(p[9])media='<video src="'+escP(p[9])+'" autoplay muted loop playsinline></video>';
 else if(p[8])media='<img src="'+escP(p[8])+'" alt="'+escP(p[0])+'" loading="lazy">';
@@ -61,7 +74,7 @@ if(!title)return true;
 if(seenTitles.has(title))return false;
 seenTitles.add(title);
 return true;
-}).map(function(project){var year=(project.createdAt&&new Date(project.createdAt.toDate?project.createdAt.toDate():project.createdAt).getFullYear())||new Date().getFullYear(),categoryKey=project.category==="motion-graphics"?"diseno-grafico":project.category;if(!categories[categoryKey])categoryKey="diseno-grafico";var category=categories[categoryKey],title=projectCopy(project.title),description=projectCopy(project.description);return [title,category+" · "+year,"#b9bf9c",title,title,description,title,description,project.image||"",project.video||"",project.link||"",categoryKey]});
+}).map(function(project){var year=(project.createdAt&&new Date(project.createdAt.toDate?project.createdAt.toDate():project.createdAt).getFullYear())||new Date().getFullYear(),categoryKey=project.category==="motion-graphics"?"diseno-grafico":project.category;if(!categories[categoryKey])categoryKey="diseno-grafico";var category=categories[categoryKey],title=projectCopy(project.title),description=projectCopy(project.description);return [title,category+" · "+year,"#b9bf9c",title,title,description,title,description,project.image||"",project.video||"",project.link||"",categoryKey,true]});
 if(published.length){portfolioProjects=published;cur=0;drawP()}
 }
 try{var localAdminProjects=JSON.parse(localStorage.getItem("portfolioCustomProjects")||"[]");useAdminProjects(localAdminProjects)}catch(error){console.warn("No se pudieron leer los proyectos locales del panel.",error)}
